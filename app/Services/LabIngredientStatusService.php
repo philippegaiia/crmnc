@@ -22,41 +22,55 @@ class LabIngredientStatusService
             return LabIngredientStatus::NotSubmitted;
         }
 
-        if ($review->status === IngredientReviewStatus::Submitted
-            || $review->status === IngredientReviewStatus::UnderReview) {
-            return LabIngredientStatus::AwaitingReview;
-        }
-
-        if ($review->status === IngredientReviewStatus::InformationRequested) {
-            return LabIngredientStatus::InformationRequested;
-        }
-
-        if ($review->decision === IngredientReviewDecision::Refused) {
-            return LabIngredientStatus::Refused;
-        }
-
-        if ($review->decision !== IngredientReviewDecision::Approved) {
-            return LabIngredientStatus::NotSubmitted;
-        }
-
-        $currentFingerprint = $this->submissionService->fingerprintFor(
-            $ingredient,
-            $this->submissionService->documentIdsFor($ingredient),
-        );
-
-        if ($currentFingerprint !== $review->submitted_fingerprint) {
-            return LabIngredientStatus::ChangedSinceApproval;
-        }
-
-        if ($review->valid_until !== null && $review->valid_until->lessThan(today())) {
-            return LabIngredientStatus::ApprovalExpired;
-        }
-
-        return LabIngredientStatus::Approved;
+        return match ($review->status) {
+            IngredientReviewStatus::Submitted => LabIngredientStatus::Submitted,
+            IngredientReviewStatus::UnderReview => LabIngredientStatus::UnderReview,
+            IngredientReviewStatus::InformationRequested => LabIngredientStatus::InformationRequested,
+            IngredientReviewStatus::Decided => $this->decidedStatus($ingredient, $review),
+        };
     }
 
     public function hasValidApproval(LabIngredient $ingredient): bool
     {
         return $this->status($ingredient) === LabIngredientStatus::Approved;
+    }
+
+    /**
+     * Whether the latest review is an approval that no longer matches the ingredient's current fingerprint.
+     */
+    public function hasChangedSinceApproval(LabIngredient $ingredient): bool
+    {
+        $review = $ingredient->latestReview;
+
+        return $review instanceof IngredientReview
+            && $review->status === IngredientReviewStatus::Decided
+            && $review->decision === IngredientReviewDecision::Approved
+            && ! $this->matchesSubmittedFingerprint($ingredient, $review);
+    }
+
+    private function decidedStatus(LabIngredient $ingredient, IngredientReview $review): LabIngredientStatus
+    {
+        if ($review->decision === IngredientReviewDecision::Refused) {
+            return LabIngredientStatus::Refused;
+        }
+
+        if ($review->decision !== IngredientReviewDecision::Approved
+            || ! $this->matchesSubmittedFingerprint($ingredient, $review)) {
+            return LabIngredientStatus::NotSubmitted;
+        }
+
+        if ($review->valid_until !== null && $review->valid_until->lessThan(today())) {
+            return LabIngredientStatus::Expired;
+        }
+
+        return LabIngredientStatus::Approved;
+    }
+
+    private function matchesSubmittedFingerprint(LabIngredient $ingredient, IngredientReview $review): bool
+    {
+        return $this->submissionService->fingerprintFor(
+            $ingredient,
+            $this->submissionService->documentIdsFor($ingredient),
+        ) === $review->submitted_fingerprint;
     }
 }

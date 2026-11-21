@@ -4,6 +4,8 @@ use App\Enums\DocumentType;
 use App\Enums\IngredientReviewDecision;
 use App\Enums\IngredientReviewStatus;
 use App\Enums\LabIngredientStatus;
+use App\Filament\Resources\LabIngredients\Pages\ListLabIngredients;
+use App\Filament\Resources\LabIngredients\Pages\ViewLabIngredient;
 use App\Models\Document;
 use App\Models\IngredientRef;
 use App\Models\IngredientReview;
@@ -12,6 +14,9 @@ use App\Models\Supplier;
 use App\Models\User;
 use App\Services\IngredientReviewSubmissionService;
 use App\Services\LabIngredientStatusService;
+use Filament\Facades\Filament;
+
+use function Pest\Livewire\livewire;
 
 beforeEach(function () {
     $this->approveIngredient = function (LabIngredient $ingredient, User $user, array $attributes = []): IngredientReview {
@@ -32,7 +37,7 @@ beforeEach(function () {
     };
 });
 
-it('reports not submitted, awaiting review, information requested and refused states', function () {
+it('reports brouillon, submitted, under review, information requested and refused states', function () {
     $user = User::factory()->adherent()->create();
     $ingredient = LabIngredient::factory()->for($user->company)->create();
     $statusService = app(LabIngredientStatusService::class);
@@ -45,7 +50,11 @@ it('reports not submitted, awaiting review, information requested and refused st
 
     $review = app(IngredientReviewSubmissionService::class)->submit($ingredient, $user);
 
-    expect($statusService->status($ingredient->refresh()))->toBe(LabIngredientStatus::AwaitingReview);
+    expect($statusService->status($ingredient->refresh()))->toBe(LabIngredientStatus::Submitted);
+
+    $review->update(['status' => IngredientReviewStatus::UnderReview]);
+
+    expect($statusService->status($ingredient->refresh()))->toBe(LabIngredientStatus::UnderReview);
 
     $review->update(['status' => IngredientReviewStatus::InformationRequested]);
 
@@ -74,10 +83,11 @@ it('keeps an unchanged approval valid', function () {
     $statusService = app(LabIngredientStatusService::class);
 
     expect($statusService->status($ingredient->refresh()))->toBe(LabIngredientStatus::Approved)
-        ->and($statusService->hasValidApproval($ingredient))->toBeTrue();
+        ->and($statusService->hasValidApproval($ingredient))->toBeTrue()
+        ->and($statusService->hasChangedSinceApproval($ingredient))->toBeFalse();
 });
 
-it('invalidates the approval when an essential field changes', function (string $field, mixed $value) {
+it('reports brouillon when an essential field changes after approval', function (string $field, mixed $value) {
     $user = User::factory()->adherent()->create();
     $ingredient = LabIngredient::factory()->for($user->company)->create();
 
@@ -85,8 +95,11 @@ it('invalidates the approval when an essential field changes', function (string 
 
     $ingredient->update([$field => value($value)]);
 
-    expect(app(LabIngredientStatusService::class)->status($ingredient->refresh()))
-        ->toBe(LabIngredientStatus::ChangedSinceApproval);
+    $statusService = app(LabIngredientStatusService::class);
+
+    expect($statusService->status($ingredient->refresh()))->toBe(LabIngredientStatus::NotSubmitted)
+        ->and($statusService->hasChangedSinceApproval($ingredient))->toBeTrue()
+        ->and($statusService->hasValidApproval($ingredient))->toBeFalse();
 })->with([
     'commercial name' => ['commercial_name', 'Nouveau nom commercial'],
     'supplier reference' => ['supplier_reference', 'NOUVELLE-REF'],
@@ -95,7 +108,7 @@ it('invalidates the approval when an essential field changes', function (string 
     'organic content' => ['organic_content_percentage', 42.5],
 ]);
 
-it('invalidates the approval when a document is added after approval', function () {
+it('reports brouillon when a document is added after approval', function () {
     $user = User::factory()->adherent()->create();
     $ingredient = LabIngredient::factory()->for($user->company)->create();
 
@@ -105,8 +118,10 @@ it('invalidates the approval when a document is added after approval', function 
         ->for($ingredient, 'documentable')
         ->create(['type' => DocumentType::Other]);
 
-    expect(app(LabIngredientStatusService::class)->status($ingredient->refresh()))
-        ->toBe(LabIngredientStatus::ChangedSinceApproval);
+    $statusService = app(LabIngredientStatusService::class);
+
+    expect($statusService->status($ingredient->refresh()))->toBe(LabIngredientStatus::NotSubmitted)
+        ->and($statusService->hasChangedSinceApproval($ingredient))->toBeTrue();
 });
 
 it('keeps the approval valid when only reference labels are renamed', function () {
@@ -130,21 +145,44 @@ it('keeps the approval valid when only reference labels are renamed', function (
 
 it('expires an approval after its validity date', function () {
     $user = User::factory()->adherent()->create();
-    $ingredient = LabIngredient::factory()->for($user->company)->create();
-    $review = ($this->approveIngredient)($ingredient, $user);
+    $statusService = app(LabIngredientStatusService::class);
 
-    $review->update(['valid_until' => today()]);
+    $validToday = LabIngredient::factory()->for($user->company)->create();
+    ($this->approveIngredient)($validToday, $user, ['valid_until' => today()]);
 
-    expect(app(LabIngredientStatusService::class)->status($ingredient->refresh()))
-        ->toBe(LabIngredientStatus::Approved);
+    $expired = LabIngredient::factory()->for($user->company)->create();
+    ($this->approveIngredient)($expired, $user, ['valid_until' => today()->subDay()]);
 
-    $review->update(['valid_until' => today()->subDay()]);
-
-    expect(app(LabIngredientStatusService::class)->status($ingredient->refresh()))
-        ->toBe(LabIngredientStatus::ApprovalExpired);
+    expect($statusService->status($validToday->refresh()))->toBe(LabIngredientStatus::Approved)
+        ->and($statusService->status($expired->refresh()))->toBe(LabIngredientStatus::Expired);
 });
 
-it('allows resubmission after a change and reports awaiting review', function () {
+it('reports a changed and expired approval as brouillon', function () {
+    $user = User::factory()->adherent()->create();
+    $ingredient = LabIngredient::factory()->for($user->company)->create();
+    ($this->approveIngredient)($ingredient, $user, ['valid_until' => today()->subDay()]);
+
+    $ingredient->update(['grade' => 'Nouveau grade']);
+
+    expect(app(LabIngredientStatusService::class)->status($ingredient->refresh()))
+        ->toBe(LabIngredientStatus::NotSubmitted);
+});
+
+it('uses the exact BUILD_SPEC backed values and labels', function () {
+    expect(collect(LabIngredientStatus::cases())->mapWithKeys(
+        fn (LabIngredientStatus $status): array => [$status->value => $status->getLabel()],
+    )->all())->toBe([
+        'brouillon' => 'Brouillon',
+        'soumis' => 'Soumis',
+        'en_revue' => 'En revue',
+        'info_demandee' => 'Informations demandées',
+        'approuve' => 'Approuvé',
+        'refuse' => 'Refusé',
+        'expire' => 'Expiré',
+    ]);
+});
+
+it('allows resubmission after a change and reports submitted', function () {
     $user = User::factory()->adherent()->create();
     $ingredient = LabIngredient::factory()->for($user->company)->create();
 
@@ -154,9 +192,26 @@ it('allows resubmission after a change and reports awaiting review', function ()
 
     $statusService = app(LabIngredientStatusService::class);
 
-    expect($statusService->status($ingredient->refresh()))->toBe(LabIngredientStatus::ChangedSinceApproval);
+    expect($statusService->status($ingredient->refresh()))->toBe(LabIngredientStatus::NotSubmitted);
 
     app(IngredientReviewSubmissionService::class)->submit($ingredient, $user);
 
-    expect($statusService->status($ingredient->refresh()))->toBe(LabIngredientStatus::AwaitingReview);
+    expect($statusService->status($ingredient->refresh()))->toBe(LabIngredientStatus::Submitted)
+        ->and($statusService->hasChangedSinceApproval($ingredient))->toBeFalse();
+});
+
+it('explains a brouillon status caused by a change after approval', function () {
+    $user = User::factory()->adherent()->create();
+    $ingredient = LabIngredient::factory()->for($user->company)->create();
+    ($this->approveIngredient)($ingredient, $user);
+    $ingredient->update(['grade' => 'Nouveau grade']);
+
+    $this->actingAs($user);
+    Filament::setCurrentPanel('portal');
+
+    livewire(ViewLabIngredient::class, ['record' => $ingredient->getRouteKey()])
+        ->assertSee("Modifié depuis l'approbation : à soumettre de nouveau");
+
+    livewire(ListLabIngredients::class)
+        ->assertSee("Modifié depuis l'approbation : à soumettre de nouveau");
 });

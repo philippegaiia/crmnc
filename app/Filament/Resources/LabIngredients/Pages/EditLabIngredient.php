@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\LabIngredients\Pages;
 
-use App\Enums\LabIngredientStatus;
 use App\Filament\Resources\LabIngredients\LabIngredientResource;
 use App\Models\LabIngredient;
 use App\Models\User;
@@ -32,13 +31,7 @@ class EditLabIngredient extends EditRecord
                         return false;
                     }
 
-                    return in_array($statusService->status($this->record), [
-                        LabIngredientStatus::NotSubmitted,
-                        LabIngredientStatus::InformationRequested,
-                        LabIngredientStatus::Refused,
-                        LabIngredientStatus::ChangedSinceApproval,
-                        LabIngredientStatus::ApprovalExpired,
-                    ], true);
+                    return $statusService->status($this->record)->canBeSubmitted();
                 })
                 ->action(function (IngredientReviewSubmissionService $submissionService): void {
                     $user = Filament::auth()->user();

@@ -46,7 +46,11 @@ class LabIngredientInfolist
                         TextEntry::make('validation_status')
                             ->label('Statut de validation')
                             ->badge()
-                            ->state(fn (LabIngredient $record): LabIngredientStatus => app(LabIngredientStatusService::class)->status($record)),
+                            ->state(fn (LabIngredient $record): LabIngredientStatus => app(LabIngredientStatusService::class)->status($record))
+                            ->hint(fn (LabIngredient $record): ?string => app(LabIngredientStatusService::class)->hasChangedSinceApproval($record)
+                                ? 'Modifié depuis l\'approbation : à soumettre de nouveau'
+                                : null)
+                            ->hintColor('danger'),
                         TextEntry::make('ingredientRef.origin')
                             ->label('Origine générique')
                             ->badge(),

@@ -5,26 +5,29 @@ namespace App\Enums;
 use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasLabel;
 
+/**
+ * Derived validation status of a laboratory ingredient (BUILD_SPEC §12 "Ingredient derived status").
+ */
 enum LabIngredientStatus: string implements HasColor, HasLabel
 {
-    case NotSubmitted = 'not_submitted';
-    case AwaitingReview = 'awaiting_review';
-    case InformationRequested = 'information_requested';
-    case Refused = 'refused';
-    case Approved = 'approved';
-    case ChangedSinceApproval = 'changed_since_approval';
-    case ApprovalExpired = 'approval_expired';
+    case NotSubmitted = 'brouillon';
+    case Submitted = 'soumis';
+    case UnderReview = 'en_revue';
+    case InformationRequested = 'info_demandee';
+    case Approved = 'approuve';
+    case Refused = 'refuse';
+    case Expired = 'expire';
 
     public function getLabel(): string
     {
         return match ($this) {
-            self::NotSubmitted => 'À soumettre',
-            self::AwaitingReview => 'En attente de revue',
-            self::InformationRequested => 'Information demandée',
-            self::Refused => 'Refusé',
+            self::NotSubmitted => 'Brouillon',
+            self::Submitted => 'Soumis',
+            self::UnderReview => 'En revue',
+            self::InformationRequested => 'Informations demandées',
             self::Approved => 'Approuvé',
-            self::ChangedSinceApproval => "Modifié depuis l'approbation",
-            self::ApprovalExpired => 'Approbation expirée',
+            self::Refused => 'Refusé',
+            self::Expired => 'Expiré',
         };
     }
 
@@ -32,9 +35,18 @@ enum LabIngredientStatus: string implements HasColor, HasLabel
     {
         return match ($this) {
             self::NotSubmitted => 'gray',
-            self::AwaitingReview, self::InformationRequested => 'warning',
-            self::Refused, self::ChangedSinceApproval, self::ApprovalExpired => 'danger',
+            self::Submitted => 'info',
+            self::UnderReview, self::InformationRequested => 'warning',
             self::Approved => 'success',
+            self::Refused, self::Expired => 'danger',
         };
+    }
+
+    /**
+     * Whether the member may submit the ingredient for a new review from this status.
+     */
+    public function canBeSubmitted(): bool
+    {
+        return in_array($this, [self::NotSubmitted, self::InformationRequested, self::Refused, self::Expired], true);
     }
 }

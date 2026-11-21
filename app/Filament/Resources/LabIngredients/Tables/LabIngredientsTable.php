@@ -45,7 +45,10 @@ class LabIngredientsTable
                 TextColumn::make('validation_status')
                     ->label('Statut de validation')
                     ->badge()
-                    ->state(fn (LabIngredient $record): LabIngredientStatus => app(LabIngredientStatusService::class)->status($record)),
+                    ->state(fn (LabIngredient $record): LabIngredientStatus => app(LabIngredientStatusService::class)->status($record))
+                    ->description(fn (LabIngredient $record): ?string => app(LabIngredientStatusService::class)->hasChangedSinceApproval($record)
+                        ? 'Modifié depuis l\'approbation : à soumettre de nouveau'
+                        : null),
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()
