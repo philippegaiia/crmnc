@@ -4,12 +4,14 @@ namespace App\Models;
 
 use App\Enums\IngredientReviewDecision;
 use App\Enums\IngredientReviewStatus;
+use Carbon\CarbonInterface;
 use Database\Factories\IngredientReviewFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -75,6 +77,34 @@ class IngredientReview extends Model
     public function isOpen(): bool
     {
         return in_array($this->status, [IngredientReviewStatus::Submitted, IngredientReviewStatus::UnderReview], true);
+    }
+
+    /**
+     * The exact document rows captured by this review's snapshot, in submission order.
+     *
+     * @return Collection<int, Document>
+     */
+    public function reviewedDocuments(): Collection
+    {
+        $documentIds = $this->submitted_document_ids ?? [];
+
+        return Document::query()
+            ->whereIn('id', $documentIds)
+            ->get()
+            ->sortBy(fn (Document $document): int|false => array_search($document->getKey(), $documentIds, true))
+            ->values();
+    }
+
+    /**
+     * Earliest expiry date among the reviewed documents, used to propose an approval validity date.
+     */
+    public function earliestReviewedDocumentExpiry(): ?CarbonInterface
+    {
+        return $this->reviewedDocuments()
+            ->pluck('valid_until')
+            ->filter()
+            ->sort()
+            ->first();
     }
 
     protected static function booted(): void
