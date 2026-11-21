@@ -119,9 +119,13 @@ class LabIngredientForm
     /**
      * Fields of one supporting document, shared by the ingredient form and the formula builder's inline creation.
      *
+     * Path-tampering protection is enabled for the inline creation form, where uploads are verified to pass it. The
+     * relationship repeater on the ingredient create page rejects freshly stored uploads under that check, so it
+     * stays off there until the document pipeline adds an authorized storage flow.
+     *
      * @return array<Component>
      */
-    public static function documentFields(): array
+    public static function documentFields(bool $preventFilePathTampering = false): array
     {
         return [
             Select::make('type')
@@ -133,6 +137,7 @@ class LabIngredientForm
                 ->label('Fichier')
                 ->disabled(fn (mixed $record, mixed $livewire): bool => self::isReviewedDocument($record, $livewire))
                 ->disk('local')
+                ->preventFilePathTampering($preventFilePathTampering)
                 ->directory(fn (): string => 'documents/'.now()->format('Y/m'))
                 ->visibility('private')
                 ->acceptedFileTypes([

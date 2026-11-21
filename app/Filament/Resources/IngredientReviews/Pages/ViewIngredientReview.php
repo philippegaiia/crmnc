@@ -64,7 +64,7 @@ class ViewIngredientReview extends ViewRecord
                     DatePicker::make('valid_until')
                         ->label('Valable jusqu\'au')
                         ->helperText('Proposée à partir de la première échéance des documents examinés ; laisser vide pour une approbation sans échéance.')
-                        ->default(fn (): ?string => $this->review()->earliestReviewedDocumentExpiry()?->toDateString())
+                        ->default(fn (): ?string => $this->proposedValidUntil())
                         ->minDate(today()),
                     Textarea::make('comment')
                         ->label('Commentaire (facultatif)')
@@ -112,6 +112,16 @@ class ViewIngredientReview extends ViewRecord
         return $record;
     }
 
+    /**
+     * Earliest reviewed-document expiry, unless it has already passed (the evaluator then chooses a date).
+     */
+    private function proposedValidUntil(): ?string
+    {
+        $expiry = $this->review()->earliestReviewedDocumentExpiry();
+
+        return $expiry !== null && $expiry->greaterThanOrEqualTo(today()) ? $expiry->toDateString() : null;
+    }
+
     private function canDecide(): bool
     {
         $user = Filament::auth()->user();
@@ -141,7 +151,7 @@ class ViewIngredientReview extends ViewRecord
                 ->send();
 
             $this->record = $this->review()->refresh();
-            $action->halt();
+            $action->cancel();
         }
 
         Notification::make()->title($successTitle)->success()->send();

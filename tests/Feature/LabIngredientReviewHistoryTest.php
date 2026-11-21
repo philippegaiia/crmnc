@@ -33,8 +33,7 @@ it('shows the review history and comments to the member without the evaluator na
 
     livewire(ViewLabIngredient::class, ['record' => $this->ingredient->getRouteKey()])
         ->assertSee('Historique des revues')
-        ->assertSee('Merci de joindre la fiche technique du lot 2026.')
-        ->assertSee('Informations demandées')
+        ->assertSeeInOrder(['Historique des revues', 'Informations demandées', 'Commentaire du comité', 'Merci de joindre la fiche technique du lot 2026.'])
         ->assertDontSee('Camille Comité');
 });
 

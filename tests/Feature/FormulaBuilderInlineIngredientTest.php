@@ -16,6 +16,7 @@ use App\Services\LabIngredientCreationService;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Repeater;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
@@ -100,7 +101,7 @@ it('creates and submits an ingredient inline from the formula builder', function
                 'commercial_name' => 'Huile de coco vierge',
                 'documents' => [[
                     'type' => DocumentType::Certificate->value,
-                    'file_path' => [($this->storedPdf)('certificat-coco.pdf')],
+                    'file_path' => UploadedFile::fake()->create('certificat-coco.pdf', 10, 'application/pdf'),
                     'received_date' => today()->toDateString(),
                 ]],
             ],
@@ -114,6 +115,7 @@ it('creates and submits an ingredient inline from the formula builder', function
     expect($ingredient->company_id)->toBe($this->adherent->company_id)
         ->and($ingredient->ingredient_ref_id)->toBe($this->ingredientRef->getKey())
         ->and($ingredient->documents()->count())->toBe(1)
+        ->and($ingredient->documents()->sole()->original_name)->toBe('certificat-coco.pdf')
         ->and($ingredient->reviews()->sole()->status)->toBe(IngredientReviewStatus::Submitted);
 });
 
@@ -140,4 +142,87 @@ it('requires at least one document when creating an ingredient inline', function
         ->assertHasFormErrors(['documents']);
 
     expect(LabIngredient::query()->where('commercial_name', 'Huile sans document')->exists())->toBeFalse();
+});
+
+it('tells the member why an inline ingredient could not be submitted and leaves no files behind', function () {
+    $formula = Formula::factory()->for($this->adherent->company)->create();
+    $version = FormulaVersion::factory()->for($formula)->create();
+    $line = FormulaLine::factory()->for($version, 'version')->create([
+        'ingredient_ref_id' => $this->ingredientRef->getKey(),
+        'lab_ingredient_id' => null,
+    ]);
+
+    $this->actingAs($this->adherent);
+    Filament::setCurrentPanel('portal');
+    $undoRepeaterFake = Repeater::fake();
+
+    livewire(EditFormulaVersion::class, ['record' => $version->getRouteKey()])
+        ->callAction(
+            TestAction::make('createOption')->schemaComponent("lines.record-{$line->getKey()}.lab_ingredient_id"),
+            data: [
+                'supplier_id' => $this->supplier->getKey(),
+                'commercial_name' => 'Huile mal documentée',
+                'documents' => [[
+                    'type' => DocumentType::Other->value,
+                    'file_path' => UploadedFile::fake()->create('echange.pdf', 10, 'application/pdf'),
+                    'received_date' => today()->toDateString(),
+                ]],
+            ],
+        )
+        ->assertNotified('Ajoutez au moins une fiche technique ou un certificat avant la soumission.');
+
+    $undoRepeaterFake();
+
+    expect(LabIngredient::query()->where('commercial_name', 'Huile mal documentée')->exists())->toBeFalse()
+        ->and(Document::query()->count())->toBe(0)
+        ->and(Storage::disk('local')->allFiles('documents'))->toBe([]);
+});
+
+it('removes stored files when the creation service rolls back', function () {
+    $path = ($this->storedPdf)('echange-rollback.pdf');
+
+    expect(fn () => app(LabIngredientCreationService::class)->createAndSubmit(
+        [
+            'company_id' => $this->adherent->company_id,
+            'ingredient_ref_id' => $this->ingredientRef->getKey(),
+            'supplier_id' => $this->supplier->getKey(),
+            'commercial_name' => 'Huile annulée',
+        ],
+        [['type' => DocumentType::Other->value, 'file_path' => $path, 'received_date' => today()->toDateString()]],
+        $this->adherent,
+    ))->toThrow(ValidationException::class);
+
+    expect(Storage::disk('local')->exists($path))->toBeFalse();
+});
+
+it('does not let a member attach an existing private file by tampering with the upload path', function () {
+    $otherCompanyFile = ($this->storedPdf)('dossier-confidentiel.pdf');
+    $formula = Formula::factory()->for($this->adherent->company)->create();
+    $version = FormulaVersion::factory()->for($formula)->create();
+    $line = FormulaLine::factory()->for($version, 'version')->create([
+        'ingredient_ref_id' => $this->ingredientRef->getKey(),
+        'lab_ingredient_id' => null,
+    ]);
+
+    $this->actingAs($this->adherent);
+    Filament::setCurrentPanel('portal');
+    $undoRepeaterFake = Repeater::fake();
+
+    livewire(EditFormulaVersion::class, ['record' => $version->getRouteKey()])
+        ->callAction(
+            TestAction::make('createOption')->schemaComponent("lines.record-{$line->getKey()}.lab_ingredient_id"),
+            data: [
+                'supplier_id' => $this->supplier->getKey(),
+                'commercial_name' => 'Huile détournée',
+                'documents' => [[
+                    'type' => DocumentType::Certificate->value,
+                    'file_path' => [$otherCompanyFile],
+                    'received_date' => today()->toDateString(),
+                ]],
+            ],
+        );
+
+    $undoRepeaterFake();
+
+    expect(Document::query()->where('file_path', $otherCompanyFile)->exists())->toBeFalse();
 });

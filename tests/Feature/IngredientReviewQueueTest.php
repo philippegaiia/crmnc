@@ -222,7 +222,17 @@ it('shows a service rejection as a notification instead of failing', function ()
     $review->labIngredient->forceFill(['grade' => 'Changé en douce'])->saveQuietly();
 
     $page->callAction('approve', data: ['valid_until' => null])
-        ->assertNotified("L'ingrédient a changé depuis la soumission ; une nouvelle soumission est nécessaire.");
+        ->assertNotified("L'ingrédient a changé depuis la soumission ; une nouvelle soumission est nécessaire.")
+        ->assertActionNotMounted('approve');
 
     expect($review->refresh()->status)->toBe(IngredientReviewStatus::Submitted);
+});
+
+it('does not propose an already expired document date as approval validity', function () {
+    $review = ($this->submitIngredient)([], ['valid_until' => today()->subMonth()]);
+    ($this->actAsStaff)($this->evaluator);
+
+    livewire(ViewIngredientReview::class, ['record' => $review->getRouteKey()])
+        ->mountAction('approve')
+        ->assertSchemaStateSet(['valid_until' => null]);
 });
