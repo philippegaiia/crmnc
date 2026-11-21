@@ -25,6 +25,7 @@ class EditFormula extends EditRecord
                 ->label('Nouvelle version')
                 ->icon('heroicon-o-document-duplicate')
                 ->requiresConfirmation()
+                ->modalDescription('La nouvelle version reprend la composition de la dernière version de la formule.')
                 ->action(function (): void {
                     $user = Filament::auth()->user();
 
@@ -32,7 +33,7 @@ class EditFormula extends EditRecord
                         return;
                     }
 
-                    $version = app(FormulaVersionCreationService::class)->createDraft($this->record, $user);
+                    $version = app(FormulaVersionCreationService::class)->createDraftFromLatest($this->record, $user);
 
                     Notification::make()->title('Nouvelle version créée')->success()->send();
                     $this->redirect(FormulaVersionResource::getUrl('edit', ['record' => $version]));

@@ -10,6 +10,7 @@ class ProductReadinessService
 {
     public function __construct(
         private readonly LabIngredientStatusService $statusService,
+        private readonly FormulaReadinessService $formulaReadiness,
     ) {}
 
     /**
@@ -42,6 +43,11 @@ class ProductReadinessService
                 || ! $this->statusService->hasValidApproval($line->labIngredient))
             ->count();
 
+        $formulaChecks = $version === null
+            ? collect()
+            : collect($this->formulaReadiness->assess($version)['checks'])->keyBy('key');
+        $formulaCheckPassed = fn (string $key): bool => (bool) ($formulaChecks[$key]['passed'] ?? false);
+
         $checks = [
             $this->check(
                 key: 'product_details',
@@ -60,19 +66,19 @@ class ProductReadinessService
             $this->check(
                 key: 'formula_total',
                 label: 'Composition à 100 %',
-                passed: $lines->isNotEmpty() && abs($formulaTotal - 100.0) <= 0.01,
+                passed: $formulaCheckPassed('total_100'),
                 detail: $this->formulaTotalDetail($lines, $formulaTotal),
             ),
             $this->check(
                 key: 'ingredient_assignments',
                 label: 'Ingrédients laboratoire affectés',
-                passed: $lines->isNotEmpty() && $missingAssignments === 0,
+                passed: $formulaCheckPassed('ingredients_assigned'),
                 detail: $this->assignmentDetail($lines, $missingAssignments),
             ),
             $this->check(
                 key: 'ingredient_approvals',
                 label: 'Ingrédients laboratoire approuvés',
-                passed: $assignedLines->isNotEmpty() && $invalidApprovalCount === 0,
+                passed: $formulaCheckPassed('ingredients_approved'),
                 detail: $this->approvalDetail($assignedLines, $invalidApprovalCount),
             ),
             $this->check(
@@ -86,9 +92,15 @@ class ProductReadinessService
         $blockingCount = collect($checks)->where('passed', false)->count();
         $isReady = $blockingCount === 0;
 
+        [$stage, $stageLabel] = match (true) {
+            $version?->isSubmitted() === true => ['submitted', 'Formule soumise'],
+            $isReady => ['ready', 'Prêt à soumettre'],
+            default => ['draft', 'Brouillon'],
+        };
+
         return [
-            'stage' => $isReady ? 'ready' : 'draft',
-            'stage_label' => $isReady ? 'Prêt à soumettre' : 'Brouillon',
+            'stage' => $stage,
+            'stage_label' => $stageLabel,
             'is_ready' => $isReady,
             'blocking_count' => $blockingCount,
             'checks' => $checks,
