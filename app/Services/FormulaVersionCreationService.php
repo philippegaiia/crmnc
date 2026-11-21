@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\FormulaVersionStatus;
 use App\Models\Formula;
+use App\Models\FormulaLine;
 use App\Models\FormulaVersion;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -38,10 +39,10 @@ class FormulaVersionCreationService
             ]);
 
             if ($copyFrom !== null) {
-                foreach ($copyFrom->lines()->get() as $line) {
+                foreach ($copyFrom->lines()->with('labIngredient')->get() as $line) {
                     $draft->lines()->create([
                         'ingredient_ref_id' => $line->ingredient_ref_id,
-                        'lab_ingredient_id' => $line->lab_ingredient_id,
+                        'lab_ingredient_id' => $this->stillCompatibleLabIngredientId($line, $lockedFormula),
                         'percentage' => $line->percentage,
                         'position' => $line->position,
                         'technical_comment' => $line->technical_comment,
@@ -62,5 +63,20 @@ class FormulaVersionCreationService
         $latestVersion = $formula->versions()->orderByDesc('version_number')->first();
 
         return $this->createDraft($formula, $creator, copyFrom: $latestVersion);
+    }
+
+    /**
+     * Keep a line's laboratory ingredient only if it still matches the generic ingredient and the formula's company;
+     * laboratory ingredients stay editable after submission, so the member reselects one when it no longer fits.
+     */
+    private function stillCompatibleLabIngredientId(FormulaLine $line, Formula $formula): ?int
+    {
+        $ingredient = $line->labIngredient;
+
+        return $ingredient !== null
+            && $ingredient->ingredient_ref_id === $line->ingredient_ref_id
+            && $ingredient->company_id === $formula->company_id
+                ? $ingredient->getKey()
+                : null;
     }
 }

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\FormulaVersionStatus;
 use App\Models\FormulaVersion;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
@@ -21,40 +22,48 @@ class FormulaVersionSubmissionService
     {
         Gate::forUser($submitter)->authorize('view', $version);
 
-        $freshVersion = FormulaVersion::query()->whereKey($version->getKey())->firstOrFail();
+        return DB::transaction(function () use ($version, $submitter): FormulaVersion {
+            $freshVersion = FormulaVersion::query()->whereKey($version->getKey())->firstOrFail();
 
-        if ($freshVersion->isSubmitted()) {
-            throw $this->alreadySubmitted();
-        }
+            if ($freshVersion->isSubmitted()) {
+                throw $this->alreadySubmitted();
+            }
 
-        Gate::forUser($submitter)->authorize('submit', $freshVersion);
+            Gate::forUser($submitter)->authorize('submit', $freshVersion);
 
-        $readiness = $this->readinessService->assess($freshVersion);
+            $readiness = $this->readinessService->assess($freshVersion);
 
-        if (! $readiness['is_ready']) {
-            throw ValidationException::withMessages([
-                'formula' => collect($readiness['checks'])
-                    ->reject(fn (array $check): bool => $check['passed'])
-                    ->map(fn (array $check): string => "{$check['label']} : {$check['detail']}")
-                    ->values()
-                    ->all(),
-            ]);
-        }
+            if (! $readiness['is_ready']) {
+                throw ValidationException::withMessages([
+                    'formula' => [
+                        ...collect($readiness['checks'])
+                            ->reject(fn (array $check): bool => $check['passed'])
+                            ->map(fn (array $check): string => "{$check['label']} : {$check['detail']}")
+                            ->values()
+                            ->all(),
+                        ...array_map(
+                            fn (array $issue): string => 'Ligne '.($issue['position'] ?? '-')." — {$issue['ingredient']} : {$issue['message']}",
+                            $readiness['line_issues'],
+                        ),
+                    ],
+                ]);
+            }
 
-        $updatedRows = FormulaVersion::query()
-            ->whereKey($freshVersion->getKey())
-            ->whereNull('submitted_at')
-            ->update([
-                'submitted_at' => now(),
-                'workflow_status' => FormulaVersionStatus::Soumis->value,
-                'updated_at' => now(),
-            ]);
+            $updatedRows = FormulaVersion::query()
+                ->whereKey($freshVersion->getKey())
+                ->whereNull('submitted_at')
+                ->update([
+                    'submitted_at' => now(),
+                    'workflow_status' => FormulaVersionStatus::Soumis->value,
+                    'updated_at' => now(),
+                ]);
 
-        if ($updatedRows === 0) {
-            throw $this->alreadySubmitted();
-        }
+            if ($updatedRows === 0) {
+                throw $this->alreadySubmitted();
+            }
 
-        return $freshVersion->refresh();
+            return $freshVersion->refresh();
+        });
     }
 
     private function alreadySubmitted(): ValidationException

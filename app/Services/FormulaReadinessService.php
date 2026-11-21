@@ -56,7 +56,11 @@ class FormulaReadinessService
                 'lines_present',
                 'Lignes de composition',
                 $lines->isNotEmpty() && ! $hasQspLine,
-                $lines->isEmpty() ? 'La formule ne contient aucune ligne.' : $lines->count().' ligne(s) de composition.',
+                match (true) {
+                    $lines->isEmpty() => 'La formule ne contient aucune ligne.',
+                    $hasQspLine => 'Une ligne QSP doit être remplacée par son pourcentage exact.',
+                    default => $lines->count().' ligne(s) de composition.',
+                },
             ),
             $this->check(
                 'percentages_complete',

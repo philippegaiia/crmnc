@@ -35,7 +35,6 @@ class ProductReadinessService
             ? null
             : $product->currentFormulaVersion;
         $lines = $version === null ? collect() : $version->lines;
-        $formulaTotal = (float) $lines->sum('percentage');
         $missingAssignments = $lines->whereNull('lab_ingredient_id')->count();
         $assignedLines = $lines->whereNotNull('lab_ingredient_id');
         $invalidApprovalCount = $assignedLines
@@ -66,8 +65,8 @@ class ProductReadinessService
             $this->check(
                 key: 'formula_total',
                 label: 'Composition à 100 %',
-                passed: $formulaCheckPassed('total_100'),
-                detail: $this->formulaTotalDetail($lines, $formulaTotal),
+                passed: $formulaCheckPassed('lines_present') && $formulaCheckPassed('percentages_complete') && $formulaCheckPassed('total_100'),
+                detail: $this->formulaTotalDetail($lines, $formulaChecks),
             ),
             $this->check(
                 key: 'ingredient_assignments',
@@ -114,13 +113,21 @@ class ProductReadinessService
     }
 
     /** @param Collection<int, FormulaLine> $lines */
-    private function formulaTotalDetail(Collection $lines, float $formulaTotal): string
+    /**
+     * @param  Collection<int, FormulaLine>  $lines
+     * @param  Collection<string, array{key: string, label: string, passed: bool, detail: string}>  $formulaChecks
+     */
+    private function formulaTotalDetail(Collection $lines, Collection $formulaChecks): string
     {
         if ($lines->isEmpty()) {
             return 'La formule ne contient aucune ligne.';
         }
 
-        return 'Total actuel : '.number_format($formulaTotal, 2, ',', ' ').' %.';
+        if (! ($formulaChecks['percentages_complete']['passed'] ?? false)) {
+            return $formulaChecks['percentages_complete']['detail'];
+        }
+
+        return $formulaChecks['total_100']['detail'] ?? '';
     }
 
     /** @param Collection<int, FormulaLine> $lines */

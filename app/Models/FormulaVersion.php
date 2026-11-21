@@ -83,14 +83,14 @@ class FormulaVersion extends Model
     protected static function booted(): void
     {
         static::updating(function (FormulaVersion $version): void {
-            if ($version->getRawOriginal('submitted_at') !== null
-                && array_diff(array_keys($version->getDirty()), ['workflow_status', 'updated_at']) !== []) {
+            if (array_diff(array_keys($version->getDirty()), ['workflow_status', 'updated_at']) !== []
+                && ($version->getRawOriginal('submitted_at') !== null || self::isSubmittedId($version->getKey()))) {
                 throw self::frozenException();
             }
         });
 
         static::deleting(function (FormulaVersion $version): void {
-            if ($version->getRawOriginal('submitted_at') !== null) {
+            if ($version->getRawOriginal('submitted_at') !== null || self::isSubmittedId($version->getKey())) {
                 throw self::frozenException();
             }
         });
