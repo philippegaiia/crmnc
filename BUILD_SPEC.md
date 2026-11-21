@@ -123,7 +123,7 @@ Notation: `?` means nullable. All tables use `id` and timestamps unless explicit
 
 **products** — company FK, category FK, name, brand, optional white-label client, nullable current formula version FK, commercial status and notes. The linked version must belong to the same company.
 
-**formula_lines** — formula-version FK, required generic ingredient reference FK, nullable laboratory ingredient FK, percentage decimal, QSP flag, optional position and technical comment. A selected laboratory ingredient must belong to the formula company and match the generic reference.
+**formula_lines** — formula-version FK, required generic ingredient reference FK, nullable laboratory ingredient FK, percentage decimal, QSP flag (kept in the schema but unused and always false — see [formula-explicit-percentages](docs/decisions/formula-explicit-percentages.md)), optional position and technical comment. A selected laboratory ingredient must belong to the formula company and match the generic reference.
 
 ### 4.3 Ingredients
 
@@ -216,7 +216,7 @@ Keep orchestration out of Filament page classes. Use focused services in `app/Se
 - `IngredientReviewSubmissionService` — canonical snapshot, document IDs and fingerprint;
 - `IngredientReviewDecisionService` — information request, approval and refusal;
 - `DerogationCoverageService` — whether an active derogation covers a specific formula-line usage;
-- `FormulaReadinessService` — percentage/QSP calculation and line readiness;
+- `FormulaReadinessService` — percentage calculation and line readiness;
 - `FormulaVersionSubmissionService` — readiness gate, submission and freeze;
 - `FormulaEvaluationDecisionService` — acceptance/refusal gate and audit fields;
 - `FormulaEvaluationSlaService` — enter/leave `en_attente`, accumulate suspended time and recompute `due_at`;
@@ -230,7 +230,7 @@ Derived outcomes:
 - Payment status: compare amount due with encaissements minus refunds.
 - Ingredient status: latest review plus fingerprint match and approval validity.
 - Formula line ready: a matching laboratory ingredient exists and is approved, or an active derogation covers this exact use.
-- Formula version ready: it has at least one line, all lines are ready, and percentages/QSP pass.
+- Formula version ready: it has at least one line, all lines are ready, and the percentage rule passes.
 - Product technically eligible: its current version is accepted and no required covering derogation has expired.
 - Derogation status: upcoming, active, expired or lifted from dates.
 - INCI preview: proposal only; expand known components, flag incomplete data and display “À valider par le comité.”
@@ -242,7 +242,7 @@ Derived outcomes:
 1. **Progressive formula entry.** The generic ingredient and percentage are required first. The adherent may link an existing approved ingredient or create a new laboratory ingredient inline.
 2. **Pending ingredients remain usable in drafts.** They do not make a line ready.
 3. **Formula submission gate.** Submission requires every line to be ready and the percentage rule to pass. Approval of a pending ingredient must update readiness immediately without creating another review.
-4. **Percentage rule.** Without QSP, the sum must equal 100.00 ± 0.01. With one QSP line, non-QSP total must be below 100 and the QSP remainder is calculated. More than one QSP line is rejected in the prototype.
+4. **Percentage rule.** Every line carries an explicit percentage, water included, and the sum must equal 100.00 ± 0.01 (inclusive). QSP is not used (product-owner decision 2026-11-21, see [formula-explicit-percentages](docs/decisions/formula-explicit-percentages.md)).
 5. **Freeze.** Submission sets `submitted_at`; line and technical edits are thereafter denied in UI, policies and services. Workflow status changes use dedicated actions.
 6. **Formula acceptance gate.** An evaluation cannot be accepted unless the frozen version remains covered by approvals or active derogations and all required checks are compliant or non-applicable.
 7. **Derogation scope.** `tous_usages` covers only this company’s uses of the laboratory ingredient. Version, line and product scopes cover exactly their selected entity and never leak elsewhere.
@@ -294,12 +294,12 @@ Adherents see only their company’s relevant product, formula, ingredient, docu
 The formula-version edit page contains:
 
 - status, version number, readiness and INCI preview;
-- a table-style repeater: generic ingredient → laboratory ingredient → percentage → QSP;
+- a table-style repeater: generic ingredient → laboratory ingredient → percentage;
 - generic search over display name, INCI name and synonyms;
 - laboratory-ingredient choices filtered by authenticated company and generic reference;
 - an inline create action for commercial name, supplier, reference, grade and document uploads;
 - a visible approval badge/status for each laboratory ingredient;
-- live percentage/QSP totals and precise blocking messages;
+- live percentage total and precise blocking messages;
 - a Submit action enabled only when readiness passes;
 - a disabled technical form after submission.
 
@@ -362,7 +362,7 @@ Laboratory ingredients, documents, immutable review snapshots, reviewer actions 
 
 ### Slice 4 — Formula submission and freeze
 
-Percentage/QSP calculations, readiness, submission service, frozen version protection and version creation.
+Percentage calculation, readiness, submission service, frozen version protection and version creation.
 
 ### Slice 5 — Evaluation and separate derogations
 
@@ -420,7 +420,7 @@ At minimum, create focused feature tests for:
 5. generic-first formula entry and company/ref-filtered laboratory ingredients;
 6. review snapshot immutability and re-review after essential changes;
 7. approval reuse causing readiness to change without another review;
-8. percentage/QSP validation and submission blocking;
+8. percentage validation and submission blocking;
 9. technical edits blocked after submission;
 10. same-company product/version and line/ingredient integrity;
 11. evaluation SLA pause/resume, repeated suspension and due-date recomputation;

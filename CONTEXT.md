@@ -86,9 +86,9 @@ Composant d'une version de formule : ingrédient générique obligatoire, ingré
 _Code_: `FormulaLine`
 
 **QSP**:
-Quantité suffisante pour 100 % : le complément de pourcentage de la formule, résolu avant la décision scientifique.
+Quantité suffisante pour 100 % : convention où un ingrédient (souvent l'eau) complète la formule. **Non utilisée** : chaque ligne porte son pourcentage exact et le total doit être égal à 100 % (décision du 21 novembre 2026).
 _Avoid_: QSP 100 (redondant)
-_Code_: `FormulaLine->is_qsp`
+_Code_: `FormulaLine->is_qsp` (conservé, toujours faux)
 
 **Catégorie de produits**:
 Référentiel géré par l'association (saponification à froid, émulsion, huile pure, baume, shampoing solide, déodorant…).
