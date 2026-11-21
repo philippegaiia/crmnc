@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 
 /**
  * @property IngredientReviewStatus $status
@@ -66,5 +67,33 @@ class IngredientReview extends Model
             'submitted_document_ids' => 'array',
             'valid_until' => 'date',
         ];
+    }
+
+    /**
+     * Whether this review is still open for a decision.
+     */
+    public function isOpen(): bool
+    {
+        return in_array($this->status, [IngredientReviewStatus::Submitted, IngredientReviewStatus::UnderReview], true);
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(function (IngredientReview $review): void {
+            if (in_array($review->getRawOriginal('status'), [
+                IngredientReviewStatus::Decided->value,
+                IngredientReviewStatus::InformationRequested->value,
+            ], true)) {
+                throw ValidationException::withMessages([
+                    'review' => 'Une revue clôturée ne peut pas être modifiée.',
+                ]);
+            }
+        });
+
+        static::deleting(function (): void {
+            throw ValidationException::withMessages([
+                'review' => 'Une revue ne peut pas être supprimée.',
+            ]);
+        });
     }
 }
