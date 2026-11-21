@@ -43,6 +43,11 @@ class FormulaLine extends Model
     protected static function booted(): void
     {
         static::saving(function (FormulaLine $line): void {
+            if (FormulaVersion::isSubmittedId($line->formula_version_id)
+                || ($line->exists && FormulaVersion::isSubmittedId($line->getRawOriginal('formula_version_id')))) {
+                throw FormulaVersion::frozenException();
+            }
+
             if ($line->lab_ingredient_id === null) {
                 return;
             }
@@ -57,6 +62,12 @@ class FormulaLine extends Model
                 throw ValidationException::withMessages([
                     'lab_ingredient_id' => "L'ingrédient laboratoire doit appartenir à la société de la formule et correspondre à l'ingrédient générique.",
                 ]);
+            }
+        });
+
+        static::deleting(function (FormulaLine $line): void {
+            if (FormulaVersion::isSubmittedId($line->getRawOriginal('formula_version_id'))) {
+                throw FormulaVersion::frozenException();
             }
         });
     }

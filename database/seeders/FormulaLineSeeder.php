@@ -40,6 +40,10 @@ class FormulaLineSeeder extends Seeder
                 ->whereHas('formula', fn ($query) => $query->where('internal_code', $formulaCode))
                 ->firstOrFail();
 
+            if ($version->isSubmitted()) {
+                continue;
+            }
+
             foreach ($lines as $index => [$inci, $percentage]) {
                 $ingredientRefId = IngredientRef::query()->where('normalized_inci', $inci)->valueOrFail('id');
                 $labIngredientId = LabIngredient::query()

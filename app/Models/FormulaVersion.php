@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Validation\ValidationException;
 
 #[Fillable(['formula_id', 'version_number', 'workflow_status', 'submitted_at', 'version_note', 'created_by'])]
 class FormulaVersion extends Model
@@ -61,5 +62,44 @@ class FormulaVersion extends Model
             'workflow_status' => FormulaVersionStatus::class,
             'submitted_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Whether this version has been submitted and is therefore frozen (BUILD_SPEC §6 rule 5).
+     */
+    public function isSubmitted(): bool
+    {
+        return $this->submitted_at !== null;
+    }
+
+    /**
+     * Whether the version with this ID is submitted, read fresh from the database.
+     */
+    public static function isSubmittedId(mixed $versionId): bool
+    {
+        return $versionId !== null && self::query()->whereKey($versionId)->whereNotNull('submitted_at')->exists();
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(function (FormulaVersion $version): void {
+            if ($version->getRawOriginal('submitted_at') !== null
+                && array_diff(array_keys($version->getDirty()), ['workflow_status', 'updated_at']) !== []) {
+                throw self::frozenException();
+            }
+        });
+
+        static::deleting(function (FormulaVersion $version): void {
+            if ($version->getRawOriginal('submitted_at') !== null) {
+                throw self::frozenException();
+            }
+        });
+    }
+
+    public static function frozenException(): ValidationException
+    {
+        return ValidationException::withMessages([
+            'formula' => 'Une version soumise ne peut plus être modifiée ; créez une nouvelle version.',
+        ]);
     }
 }

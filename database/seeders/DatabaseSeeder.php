@@ -27,6 +27,7 @@ class DatabaseSeeder extends Seeder
             FormulaSeeder::class,
             FormulaVersionSeeder::class,
             FormulaLineSeeder::class,
+            FormulaVersionSubmissionSeeder::class,
             ProductSeeder::class,
         ]);
     }

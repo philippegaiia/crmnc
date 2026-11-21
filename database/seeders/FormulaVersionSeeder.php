@@ -6,6 +6,7 @@ use App\Enums\FormulaVersionStatus;
 use App\Models\Formula;
 use App\Models\FormulaVersion;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
 
 class FormulaVersionSeeder extends Seeder
@@ -24,18 +25,31 @@ class FormulaVersionSeeder extends Seeder
         ];
 
         foreach ($versions as $version) {
-            FormulaVersion::query()->updateOrCreate(
+            FormulaVersion::query()->firstOrCreate(
                 [
                     'formula_id' => Formula::query()->where('internal_code', $version['formula'])->valueOrFail('id'),
                     'version_number' => $version['number'],
                 ],
                 [
-                    'workflow_status' => $version['status'],
-                    'submitted_at' => $version['submitted'],
                     'version_note' => $version['note'],
                     'created_by' => User::query()->where('email', $version['creator'])->valueOrFail('id'),
                 ],
             );
         }
+    }
+
+    /**
+     * Seeded workflow states, applied by FormulaVersionSubmissionSeeder once the lines exist.
+     *
+     * @return list<array{formula: string, number: int, status: FormulaVersionStatus, submitted: CarbonInterface|null}>
+     */
+    public static function workflowStates(): array
+    {
+        return [
+            ['formula' => 'HYDRA-001', 'number' => 1, 'status' => FormulaVersionStatus::Soumis, 'submitted' => now()->subDays(24)],
+            ['formula' => 'HYDRA-001', 'number' => 2, 'status' => FormulaVersionStatus::EnEtude, 'submitted' => now()->subDays(7)],
+            ['formula' => 'DOUCHE-002', 'number' => 1, 'status' => FormulaVersionStatus::Incomplet, 'submitted' => now()->subDays(12)],
+            ['formula' => 'HUILE-001', 'number' => 1, 'status' => FormulaVersionStatus::Accepte, 'submitted' => now()->subDays(35)],
+        ];
     }
 }
