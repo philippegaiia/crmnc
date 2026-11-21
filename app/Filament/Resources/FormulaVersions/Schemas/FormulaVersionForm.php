@@ -2,11 +2,14 @@
 
 namespace App\Filament\Resources\FormulaVersions\Schemas;
 
+use App\Filament\Resources\LabIngredients\Schemas\LabIngredientForm;
 use App\Models\Formula;
 use App\Models\FormulaLine;
 use App\Models\LabIngredient;
 use App\Models\Supplier;
+use App\Models\User;
 use App\Services\CompanyAccessService;
+use App\Services\LabIngredientCreationService;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -17,6 +20,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Number;
@@ -66,7 +70,7 @@ class FormulaVersionForm
                                     ])->filter()->join(' · '))
                                     ->searchable(['commercial_name', 'supplier_reference'])
                                     ->preload()
-                                    ->helperText('Facultatif : les ingrédients à soumettre ou en cours de validation restent sélectionnables.')
+                                    ->helperText('Facultatif : les ingrédients soumis ou en cours de validation restent sélectionnables. Un nouvel ingrédient créé ici est soumis au comité avec ses documents.')
                                     ->createOptionForm([
                                         Select::make('supplier_id')
                                             ->label('Fournisseur')
@@ -78,15 +82,35 @@ class FormulaVersionForm
                                         TextInput::make('supplier_reference')->label('Référence fournisseur')->maxLength(255),
                                         TextInput::make('grade')->label('Grade')->maxLength(255),
                                         Textarea::make('notes')->label('Notes')->columnSpanFull(),
+                                        Repeater::make('documents')
+                                            ->label('Documents justificatifs')
+                                            ->helperText('Au moins une fiche technique ou un certificat : l\'ingrédient est soumis au comité dès sa création.')
+                                            ->schema(LabIngredientForm::documentFields())
+                                            ->columns(2)
+                                            ->minItems(1)
+                                            ->required()
+                                            ->addActionLabel('Ajouter un document')
+                                            ->columnSpanFull(),
                                     ])
                                     ->createOptionUsing(function (array $data, Get $get, ?FormulaLine $record): int {
-                                        $labIngredient = LabIngredient::query()->create([
-                                            ...$data,
-                                            'company_id' => self::lineCompanyId($get, $record) ?? throw new ModelNotFoundException,
-                                            'ingredient_ref_id' => $get('ingredient_ref_id'),
-                                        ]);
+                                        $submitter = Filament::auth()->user();
 
-                                        return $labIngredient->getKey();
+                                        if (! $submitter instanceof User) {
+                                            throw new AuthorizationException;
+                                        }
+
+                                        $documents = array_values($data['documents'] ?? []);
+                                        unset($data['documents']);
+
+                                        return app(LabIngredientCreationService::class)->createAndSubmit(
+                                            [
+                                                ...$data,
+                                                'company_id' => self::lineCompanyId($get, $record) ?? throw new ModelNotFoundException,
+                                                'ingredient_ref_id' => $get('ingredient_ref_id'),
+                                            ],
+                                            $documents,
+                                            $submitter,
+                                        )->getKey();
                                     })
                                     ->columnSpan(2),
                                 TextInput::make('percentage')

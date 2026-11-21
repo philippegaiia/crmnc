@@ -20,6 +20,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Pages\EditRecord;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
@@ -98,51 +99,7 @@ class LabIngredientForm
                             ->label('Documents')
                             ->relationship()
                             ->helperText('Les documents déjà examinés sont figés ; ajoutez un nouveau document pour les remplacer.')
-                            ->schema([
-                                Select::make('type')
-                                    ->label('Type')
-                                    ->options(DocumentType::class)
-                                    ->disabled(fn (?Document $record, mixed $livewire): bool => self::isReviewedDocument($record, $livewire))
-                                    ->required(),
-                                FileUpload::make('file_path')
-                                    ->label('Fichier')
-                                    ->disabled(fn (?Document $record, mixed $livewire): bool => self::isReviewedDocument($record, $livewire))
-                                    ->disk('local')
-                                    ->directory(fn (): string => 'documents/'.now()->format('Y/m'))
-                                    ->visibility('private')
-                                    ->acceptedFileTypes([
-                                        'application/pdf',
-                                        'image/jpeg',
-                                        'image/png',
-                                        'image/webp',
-                                    ])
-                                    ->rules(['mimes:pdf,jpg,jpeg,png,webp'])
-                                    ->maxSize(1024)
-                                    ->previewable(false)
-                                    ->panelLayout('compact')
-                                    ->storeFileNamesIn('original_name')
-                                    ->downloadable()
-                                    ->openable()
-                                    ->helperText('PDF, JPG, PNG ou WebP — 1 Mo maximum.')
-                                    ->required()
-                                    ->columnSpanFull(),
-                                DatePicker::make('received_date')
-                                    ->label('Reçu / émis le')
-                                    ->disabled(fn (?Document $record, mixed $livewire): bool => self::isReviewedDocument($record, $livewire))
-                                    ->default(today())
-                                    ->required(),
-                                TextInput::make('issuer')
-                                    ->label('Émetteur')
-                                    ->disabled(fn (?Document $record, mixed $livewire): bool => self::isReviewedDocument($record, $livewire))
-                                    ->maxLength(255),
-                                DatePicker::make('valid_from')
-                                    ->label('Valide du')
-                                    ->disabled(fn (?Document $record, mixed $livewire): bool => self::isReviewedDocument($record, $livewire)),
-                                DatePicker::make('valid_until')
-                                    ->label("Valide jusqu'au")
-                                    ->disabled(fn (?Document $record, mixed $livewire): bool => self::isReviewedDocument($record, $livewire))
-                                    ->afterOrEqual('valid_from'),
-                            ])
+                            ->schema(self::documentFields())
                             ->columns(2)
                             ->addActionLabel('Ajouter un document')
                             ->deleteAction(fn (Action $action): Action => $action->visible(
@@ -160,11 +117,65 @@ class LabIngredientForm
     }
 
     /**
+     * Fields of one supporting document, shared by the ingredient form and the formula builder's inline creation.
+     *
+     * @return array<Component>
+     */
+    public static function documentFields(): array
+    {
+        return [
+            Select::make('type')
+                ->label('Type')
+                ->options(DocumentType::class)
+                ->disabled(fn (mixed $record, mixed $livewire): bool => self::isReviewedDocument($record, $livewire))
+                ->required(),
+            FileUpload::make('file_path')
+                ->label('Fichier')
+                ->disabled(fn (mixed $record, mixed $livewire): bool => self::isReviewedDocument($record, $livewire))
+                ->disk('local')
+                ->directory(fn (): string => 'documents/'.now()->format('Y/m'))
+                ->visibility('private')
+                ->acceptedFileTypes([
+                    'application/pdf',
+                    'image/jpeg',
+                    'image/png',
+                    'image/webp',
+                ])
+                ->rules(['mimes:pdf,jpg,jpeg,png,webp'])
+                ->maxSize(1024)
+                ->previewable(false)
+                ->panelLayout('compact')
+                ->storeFileNamesIn('original_name')
+                ->downloadable()
+                ->openable()
+                ->helperText('PDF, JPG, PNG ou WebP — 1 Mo maximum.')
+                ->required()
+                ->columnSpanFull(),
+            DatePicker::make('received_date')
+                ->label('Reçu / émis le')
+                ->disabled(fn (mixed $record, mixed $livewire): bool => self::isReviewedDocument($record, $livewire))
+                ->default(today())
+                ->required(),
+            TextInput::make('issuer')
+                ->label('Émetteur')
+                ->disabled(fn (mixed $record, mixed $livewire): bool => self::isReviewedDocument($record, $livewire))
+                ->maxLength(255),
+            DatePicker::make('valid_from')
+                ->label('Valide du')
+                ->disabled(fn (mixed $record, mixed $livewire): bool => self::isReviewedDocument($record, $livewire)),
+            DatePicker::make('valid_until')
+                ->label("Valide jusqu'au")
+                ->disabled(fn (mixed $record, mixed $livewire): bool => self::isReviewedDocument($record, $livewire))
+                ->afterOrEqual('valid_from'),
+        ];
+    }
+
+    /**
      * Check a repeater document against the owner ingredient's reviewed IDs, loaded once per request.
      */
-    private static function isReviewedDocument(?Document $document, mixed $livewire): bool
+    private static function isReviewedDocument(mixed $document, mixed $livewire): bool
     {
-        if ($document === null || ! $document->exists) {
+        if (! $document instanceof Document || ! $document->exists) {
             return false;
         }
 

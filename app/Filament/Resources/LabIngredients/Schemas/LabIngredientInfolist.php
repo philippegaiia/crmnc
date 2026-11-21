@@ -6,6 +6,7 @@ use App\Enums\LabIngredientStatus;
 use App\Models\Document;
 use App\Models\LabIngredient;
 use App\Services\LabIngredientStatusService;
+use Filament\Facades\Filament;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
@@ -96,6 +97,44 @@ class LabIngredientInfolist
                                 TextEntry::make('control_status')
                                     ->label('Contrôle')
                                     ->badge(),
+                            ])
+                            ->columns(3),
+                    ])
+                    ->columnSpanFull(),
+                Section::make('Historique des revues')
+                    ->description('Chaque soumission et la décision du comité scientifique, de la plus récente à la plus ancienne.')
+                    ->schema([
+                        RepeatableEntry::make('review_history')
+                            ->hiddenLabel()
+                            ->state(fn (LabIngredient $record): array => $record->reviews()->with('reviewer')->latest('id')->get()->all())
+                            ->placeholder('Aucune soumission pour le moment.')
+                            ->schema([
+                                TextEntry::make('submitted_at')
+                                    ->label('Soumise le')
+                                    ->dateTime('d/m/Y H:i'),
+                                TextEntry::make('status')
+                                    ->label('Statut')
+                                    ->badge(),
+                                TextEntry::make('decision')
+                                    ->label('Décision')
+                                    ->badge()
+                                    ->placeholder('-'),
+                                TextEntry::make('decided_at')
+                                    ->label('Décidée le')
+                                    ->dateTime('d/m/Y H:i')
+                                    ->placeholder('-'),
+                                TextEntry::make('valid_until')
+                                    ->label("Valable jusqu'au")
+                                    ->date('d/m/Y')
+                                    ->placeholder('-'),
+                                TextEntry::make('reviewer.name')
+                                    ->label('Évaluateur')
+                                    ->placeholder('-')
+                                    ->visible(fn (): bool => Filament::getCurrentPanel()?->getId() === 'admin'),
+                                TextEntry::make('comment')
+                                    ->label('Commentaire du comité')
+                                    ->placeholder('-')
+                                    ->columnSpanFull(),
                             ])
                             ->columns(3),
                     ])
