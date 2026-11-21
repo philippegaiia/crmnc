@@ -5,10 +5,12 @@ namespace App\Filament\Resources\FormulaVersions\Schemas;
 use App\Filament\Resources\LabIngredients\Schemas\LabIngredientForm;
 use App\Models\Formula;
 use App\Models\FormulaLine;
+use App\Models\FormulaVersion;
 use App\Models\LabIngredient;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Services\CompanyAccessService;
+use App\Services\FormulaReadinessService;
 use App\Services\LabIngredientCreationService;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Repeater;
@@ -150,6 +152,26 @@ class FormulaVersionForm
                             })
                             ->columnSpanFull(),
                     ])->columnSpanFull(),
+                Section::make('Préparation à la soumission')
+                    ->description('Contrôle de la version enregistrée. Enregistrez vos modifications pour mettre à jour ce contrôle.')
+                    ->visible(fn (?FormulaVersion $record): bool => $record?->exists === true)
+                    ->schema([
+                        TextEntry::make('readiness_checks')
+                            ->label('Contrôles')
+                            ->state(fn (?FormulaVersion $record): array => $record === null ? [] : collect(self::readiness($record)['checks'])
+                                ->map(fn (array $check): string => ($check['passed'] ? '✓ ' : '✗ ').$check['label'].' — '.$check['detail'])
+                                ->all())
+                            ->listWithLineBreaks(),
+                        TextEntry::make('readiness_line_issues')
+                            ->label('Lignes à compléter')
+                            ->state(fn (?FormulaVersion $record): array => $record === null ? [] : collect(self::readiness($record)['line_issues'])
+                                ->map(fn (array $issue): string => 'Ligne '.($issue['position'] ?? '-').' — '.$issue['ingredient'].' : '.$issue['message'])
+                                ->all())
+                            ->listWithLineBreaks()
+                            ->placeholder('Aucune ligne bloquante.'),
+                    ])
+                    ->columns(2)
+                    ->columnSpanFull(),
             ]);
     }
 
@@ -170,6 +192,18 @@ class FormulaVersionForm
             ->value('company_id');
 
         return $companyId === null ? null : (int) $companyId;
+    }
+
+    /**
+     * Readiness of the saved version (BUILD_SPEC §8: precise blocking messages).
+     *
+     * @return array{is_ready: bool, total: float, checks: list<array{key: string, label: string, passed: bool, detail: string}>, line_issues: list<array{position: int|null, ingredient: string, message: string}>}
+     */
+    private static function readiness(FormulaVersion $version): array
+    {
+        $savedVersion = FormulaVersion::query()->whereKey($version->getKey())->first() ?? $version;
+
+        return app(FormulaReadinessService::class)->assess($savedVersion);
     }
 
     /** @param array<array-key, mixed> $lines */
