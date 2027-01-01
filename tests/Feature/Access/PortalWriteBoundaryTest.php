@@ -17,6 +17,7 @@ use App\Models\Product;
 use App\Models\Supplier;
 use App\Models\User;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Select;
 
 use function Pest\Livewire\livewire;
 
@@ -32,8 +33,7 @@ beforeEach(function () {
 it('does not expose other companies in the formula company select', function () {
     livewire(CreateFormula::class)
         ->assertOk()
-        ->assertSee('Laboratoire Propre')
-        ->assertDontSee('Laboratoire Concurrent');
+        ->assertFormFieldExists('company_id', fn (Select $field): bool => array_values($field->getOptions()) === ['Laboratoire Propre']);
 });
 
 it('rejects a tampered company on formula creation', function () {
@@ -75,7 +75,7 @@ it('rejects a tampered company on product creation', function () {
 
 it('rejects a tampered company on laboratory ingredient creation', function () {
     livewire(CreateLabIngredient::class)
-        ->assertDontSee('Laboratoire Concurrent')
+        ->assertFormFieldExists('company_id', fn (Select $field): bool => array_values($field->getOptions()) === ['Laboratoire Propre'])
         ->fillForm([
             'company_id' => $this->otherCompany->getKey(),
             'ingredient_ref_id' => IngredientRef::factory()->create()->getKey(),
@@ -95,8 +95,7 @@ it('does not expose other companies formulas in the version formula select', fun
 
     livewire(CreateFormulaVersion::class)
         ->assertOk()
-        ->assertSee('OWN-FORMULA')
-        ->assertDontSee('FOREIGN-FORMULA');
+        ->assertFormFieldExists('formula_id', fn (Select $field): bool => array_values($field->getOptions()) === ['OWN-FORMULA']);
 });
 
 it('rejects creating a version on another company formula', function () {

@@ -19,7 +19,6 @@ use App\Models\User;
 use App\Services\CompanyAccessService;
 use Database\Seeders\CountrySeeder;
 use Filament\Facades\Filament;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
@@ -110,8 +109,7 @@ it('prevents an adherent from listing or opening another company', function () {
         ->assertCanSeeTableRecords([$ownCompany])
         ->assertCanNotSeeTableRecords([$otherCompany]);
 
-    expect(fn () => livewire(EditCompany::class, ['record' => $otherCompany->getRouteKey()]))
-        ->toThrow(ModelNotFoundException::class);
+    livewire(EditCompany::class, ['record' => $otherCompany->getRouteKey()])->assertNotFound();
 });
 
 it('enforces one active primary contact per company', function () {
@@ -145,8 +143,7 @@ it('prevents an adherent from listing or opening another company contact', funct
         ->assertCanSeeTableRecords([$ownContact])
         ->assertCanNotSeeTableRecords([$otherContact]);
 
-    expect(fn () => livewire(EditContact::class, ['record' => $otherContact->getRouteKey()]))
-        ->toThrow(ModelNotFoundException::class);
+    livewire(EditContact::class, ['record' => $otherContact->getRouteKey()])->assertNotFound();
 });
 
 it('provides the required company form fields', function () {
