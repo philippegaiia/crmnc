@@ -7,6 +7,7 @@ use App\Filament\Resources\Contacts\ContactResource;
 use App\Filament\Resources\Formulas\FormulaResource;
 use App\Filament\Resources\FormulaVersions\FormulaVersionResource;
 use App\Filament\Resources\LabIngredients\LabIngredientResource;
+use App\Filament\Resources\Memberships\MembershipResource;
 use App\Filament\Resources\Products\ProductResource;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -43,6 +44,7 @@ class PortalPanelProvider extends PanelProvider
                 FormulaResource::class,
                 FormulaVersionResource::class,
                 LabIngredientResource::class,
+                MembershipResource::class,
             ])
             ->pages([
                 Dashboard::class,

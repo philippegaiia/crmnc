@@ -158,8 +158,17 @@ class SettingsService
         return $setting === null ? $default : $setting->value;
     }
 
+    /**
+     * An emptied value goes back to its default.
+     */
     private function put(string $key, mixed $value, User $editor): void
     {
+        if ($value === null) {
+            Setting::query()->where('key', $key)->delete();
+
+            return;
+        }
+
         Setting::query()->updateOrCreate(['key' => $key], ['value' => $value, 'updated_by' => $editor->getKey()]);
     }
 }

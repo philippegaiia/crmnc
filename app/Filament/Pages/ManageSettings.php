@@ -2,12 +2,14 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Resources\Memberships\Schemas\MembershipForm;
 use App\Models\User;
 use App\Services\SettingsService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -46,10 +48,19 @@ class ManageSettings extends Page
 
     public function mount(SettingsService $settings): void
     {
+        $association = $settings->association();
+
         $this->form->fill([
             'sla_days' => $settings->slaDays(),
             'total_tolerance' => $settings->totalTolerance(),
             'criteria' => $settings->criteria(),
+            'membership_fee' => MembershipForm::frenchAmount($settings->membershipFee()),
+            'membership_months' => $settings->membershipMonths(),
+            'association_name' => $association['name'],
+            'association_address' => $association['address'],
+            'signatory_name' => $association['signatory_name'],
+            'signatory_role' => $association['signatory_role'],
+            'attestation_wording' => $association['wording'],
         ]);
     }
 
@@ -94,6 +105,42 @@ class ManageSettings extends Page
                             ->required()
                             ->addActionLabel('Ajouter un critère'),
                     ]),
+                Section::make('Adhésions')
+                    ->description('Ces valeurs servent aux nouvelles adhésions ; celles qui existent ne changent pas.')
+                    ->schema([
+                        TextInput::make('membership_fee')
+                            ->label("Montant d'adhésion par défaut")
+                            ->helperText('Proposé à la création, modifiable pour chaque société. Laissez vide pour ne rien proposer.')
+                            ->inputMode('decimal')
+                            ->mutateStateForValidationUsing(fn (mixed $state): mixed => is_string($state) ? str_replace([',', ' '], ['.', ''], $state) : $state)
+                            ->rules(['numeric', 'decimal:0,2'])
+                            ->minValue(0)
+                            ->suffix('€'),
+                        TextInput::make('membership_months')
+                            ->label("Durée de l'adhésion")
+                            ->integer()
+                            ->minValue(1)
+                            ->maxValue(24)
+                            ->suffix('mois')
+                            ->required(),
+                    ])
+                    ->columns(2),
+                Section::make('Attestations')
+                    ->description("L'adresse et le signataire sont nécessaires pour émettre une attestation. Celles déjà émises ne changent pas.")
+                    ->schema([
+                        TextInput::make('association_name')->label("Nom de l'association")->required()->maxLength(255)->columnSpanFull(),
+                        Textarea::make('association_address')->label("Adresse de l'association")->maxLength(500)->rows(3)->columnSpanFull(),
+                        TextInput::make('signatory_name')->label('Nom du signataire')->maxLength(255),
+                        TextInput::make('signatory_role')->label('Fonction du signataire')->maxLength(255),
+                        Textarea::make('attestation_wording')
+                            ->label("Texte de l'attestation")
+                            ->helperText("Texte provisoire, à faire valider par l'association et le comité.")
+                            ->required()
+                            ->maxLength(3000)
+                            ->rows(4)
+                            ->columnSpanFull(),
+                    ])
+                    ->columns(2),
             ]);
     }
 

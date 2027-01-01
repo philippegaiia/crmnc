@@ -88,6 +88,21 @@ class Company extends Model
         return $this->hasMany(Membership::class);
     }
 
+    /**
+     * Postal address, one element per line, without the missing parts.
+     *
+     * @return list<string>
+     */
+    public function addressLines(): array
+    {
+        return array_values(array_filter([
+            $this->address_line_1,
+            $this->address_line_2,
+            trim($this->postal_code.' '.$this->city),
+            $this->country?->name_fr,
+        ], filled(...)));
+    }
+
     public function isActiveMember(): bool
     {
         return $this->memberships()->coveringToday()->exists();

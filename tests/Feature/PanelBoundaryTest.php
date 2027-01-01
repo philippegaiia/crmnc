@@ -8,6 +8,7 @@ use App\Filament\Resources\Contacts\Pages\CreateContact;
 use App\Filament\Resources\Formulas\FormulaResource;
 use App\Filament\Resources\FormulaVersions\FormulaVersionResource;
 use App\Filament\Resources\LabIngredients\LabIngredientResource;
+use App\Filament\Resources\Memberships\MembershipResource;
 use App\Filament\Resources\Products\ProductResource;
 use App\Models\Company;
 use App\Models\Contact;
@@ -48,6 +49,7 @@ it('registers only company-scoped resources in the adherent portal', function ()
         FormulaResource::class,
         FormulaVersionResource::class,
         LabIngredientResource::class,
+        MembershipResource::class,
     ])->and(Route::has('filament.portal.resources.companies.index'))->toBeTrue()
         ->and(Route::has('filament.portal.resources.contacts.index'))->toBeTrue()
         ->and(Route::has('filament.portal.resources.products.index'))->toBeTrue()
