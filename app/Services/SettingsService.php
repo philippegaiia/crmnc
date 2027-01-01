@@ -5,15 +5,28 @@ namespace App\Services;
 use App\Enums\UserRole;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Concerns\NormalizesAmounts;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 /**
- * Values an administrator can change without touching the code; config/evaluation.php holds the defaults.
+ * Values an administrator can change without touching the code; config/evaluation.php and config/membership.php hold the defaults.
  */
 class SettingsService
 {
+    use NormalizesAmounts;
+
+    private const array MEMBERSHIP_KEYS = [
+        'membership_fee',
+        'membership_months',
+        'association_name',
+        'association_address',
+        'signatory_name',
+        'signatory_role',
+        'attestation_wording',
+    ];
+
     public static function canManage(?User $user): bool
     {
         return $user !== null && $user->is_active && $user->role === UserRole::Admin;
@@ -52,6 +65,41 @@ class SettingsService
     }
 
     /**
+     * Amount proposed for a new membership, or null when the association has not set one.
+     */
+    public function membershipFee(): ?string
+    {
+        $fee = $this->get('membership_fee', config('membership.fee'));
+
+        return $fee === null ? null : number_format((float) $fee, 2, '.', '');
+    }
+
+    public function membershipMonths(): int
+    {
+        return (int) $this->get('membership_months', config('membership.months'));
+    }
+
+    /**
+     * Who issues attestations, as printed on them.
+     *
+     * @return array{name: string, address: string|null, signatory_name: string|null, signatory_role: string|null, wording: string}
+     */
+    public function association(): array
+    {
+        $text = fn (string $key): ?string => filled($value = $this->get($key, config("membership.{$key}"))) ? (string) $value : null;
+
+        return [
+            'name' => (string) $text('association_name'),
+            'address' => $text('association_address'),
+            'signatory_name' => $text('signatory_name'),
+            'signatory_role' => $text('signatory_role'),
+            'wording' => (string) $text('attestation_wording'),
+        ];
+    }
+
+    /**
+     * Membership and attestation values are only changed when given.
+     *
      * @param  array<string, mixed>  $values
      */
     public function update(array $values, User $editor): void
@@ -64,12 +112,23 @@ class SettingsService
             $values['total_tolerance'] = str_replace(',', '.', $values['total_tolerance']);
         }
 
+        if (array_key_exists('membership_fee', $values)) {
+            $values['membership_fee'] = filled($values['membership_fee']) ? self::normalizeAmount($values['membership_fee']) : null;
+        }
+
         $validated = Validator::make($values, [
             'sla_days' => ['required', 'integer', 'min:1', 'max:365'],
             'total_tolerance' => ['required', 'numeric', 'decimal:0,4', 'min:0', 'max:1'],
             'criteria' => ['required', 'array', 'min:1'],
             'criteria.*.label' => ['required', 'string', 'max:255', 'distinct'],
             'criteria.*.is_required' => ['required', 'boolean'],
+            'membership_fee' => ['sometimes', 'nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999'],
+            'membership_months' => ['sometimes', 'required', 'integer', 'min:1', 'max:24'],
+            'association_name' => ['sometimes', 'required', 'string', 'max:255'],
+            'association_address' => ['sometimes', 'nullable', 'string', 'max:500'],
+            'signatory_name' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'signatory_role' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'attestation_wording' => ['sometimes', 'required', 'string', 'max:3000'],
         ])->validate();
 
         DB::transaction(function () use ($validated, $editor): void {
@@ -79,6 +138,12 @@ class SettingsService
             $this->put('sla_days', (int) $validated['sla_days'], $editor);
             $this->put('total_tolerance', (float) $validated['total_tolerance'], $editor);
             $this->put('criteria', array_values($validated['criteria']), $editor);
+
+            foreach (self::MEMBERSHIP_KEYS as $key) {
+                if (array_key_exists($key, $validated)) {
+                    $this->put($key, $validated[$key], $editor);
+                }
+            }
 
             if ($this->criteria() !== $previousCriteria) {
                 $this->put('grid_version', $gridVersion + 1, $editor);

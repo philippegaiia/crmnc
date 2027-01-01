@@ -82,6 +82,17 @@ class Company extends Model
         return $this->hasMany(LabIngredient::class);
     }
 
+    /** @return HasMany<Membership, $this> */
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(Membership::class);
+    }
+
+    public function isActiveMember(): bool
+    {
+        return $this->memberships()->coveringToday()->exists();
+    }
+
     /**
      * @param  Builder<Company>  $query
      * @return Builder<Company>
