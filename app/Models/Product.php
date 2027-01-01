@@ -38,6 +38,11 @@ class Product extends Model
         return $this->belongsTo(FormulaVersion::class, 'current_formula_version_id');
     }
 
+    public function isAttested(): bool
+    {
+        return AttestationProduct::query()->where('product_id', $this->getKey())->exists();
+    }
+
     /**
      * @param  Builder<Product>  $query
      * @return Builder<Product>
@@ -58,6 +63,10 @@ class Product extends Model
     {
         static::deleting(function (Product $product): void {
             Derogation::guardTargetDeletion('product_id', $product->getKey());
+
+            if ($product->isAttested()) {
+                throw ValidationException::withMessages(['product' => 'Suppression impossible : ce produit figure sur une attestation.']);
+            }
         });
 
         static::saving(function (Product $product): void {

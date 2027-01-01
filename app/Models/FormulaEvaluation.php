@@ -20,6 +20,7 @@ use Illuminate\Validation\ValidationException;
  * @property Carbon|null $complete_at
  * @property Carbon|null $due_at
  * @property Carbon|null $paused_at
+ * @property Carbon|null $decided_at
  * @property int|null $sla_days
  * @property int $total_paused_seconds
  * @property FormulaVersion $formulaVersion

@@ -81,6 +81,11 @@ class Document extends Model
     protected static function booted(): void
     {
         static::creating(function (Document $document): void {
+            if (self::isAttestationOwner($document->documentable_type)
+                && self::query()->where('documentable_type', $document->documentable_type)->where('documentable_id', $document->documentable_id)->exists()) {
+                self::refuseAttestationChange();
+            }
+
             if ($document->belongsToPendingIngredientReview($document->documentable_type, $document->documentable_id)) {
                 throw ValidationException::withMessages([
                     'documents' => 'Les documents soumis ne peuvent pas être modifiés pendant la revue.',
@@ -125,6 +130,10 @@ class Document extends Model
         });
 
         static::updating(function (Document $document): void {
+            if (self::isAttestationOwner($document->getRawOriginal('documentable_type')) || self::isAttestationOwner($document->documentable_type)) {
+                self::refuseAttestationChange();
+            }
+
             if ($document->isDirty(['documentable_type', 'documentable_id'])
                 && $document->belongsToPendingIngredientReview(
                     $document->documentable_type,
@@ -168,6 +177,10 @@ class Document extends Model
         });
 
         static::deleting(function (Document $document): void {
+            if (self::isAttestationOwner($document->getRawOriginal('documentable_type'))) {
+                self::refuseAttestationChange();
+            }
+
             if ($document->belongsToPendingIngredientReview(
                 $document->getRawOriginal('documentable_type'),
                 $document->getRawOriginal('documentable_id'),
@@ -219,6 +232,18 @@ class Document extends Model
                 IngredientReviewStatus::UnderReview,
             ])
             ->exists();
+    }
+
+    private static function isAttestationOwner(mixed $ownerType): bool
+    {
+        return $ownerType === (new Attestation)->getMorphClass();
+    }
+
+    private static function refuseAttestationChange(): never
+    {
+        throw ValidationException::withMessages([
+            'documents' => "Le document d'une attestation émise ne peut pas être modifié ni supprimé.",
+        ]);
     }
 
     private static function isLabIngredientOwner(mixed $ownerType, mixed $ownerId): bool

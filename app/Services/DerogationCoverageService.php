@@ -7,6 +7,7 @@ use App\Enums\DerogationStatus;
 use App\Models\Derogation;
 use App\Models\FormulaLine;
 use App\Models\Product;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
  * Whether an active derogation covers one exact formula-line usage (BUILD_SPEC §6 rule 7).
@@ -25,17 +26,35 @@ class DerogationCoverageService
      */
     public function coveringDerogation(FormulaLine $line, ?Product $product = null): ?Derogation
     {
+        return $this->coveringDerogations($line, $product)->first();
+    }
+
+    /**
+     * The covering derogation that lasts longest: a permanent one, otherwise the latest expiry.
+     */
+    public function longestCoveringDerogation(FormulaLine $line, ?Product $product = null): ?Derogation
+    {
+        return $this->coveringDerogations($line, $product)
+            ->sortByDesc(fn (Derogation $derogation): string => $derogation->is_permanent ? '9999-12-31' : (string) $derogation->expires_at?->toDateString())
+            ->first();
+    }
+
+    /**
+     * @return Collection<int, Derogation>
+     */
+    private function coveringDerogations(FormulaLine $line, ?Product $product): Collection
+    {
         $ingredient = $line->labIngredient;
 
         if ($ingredient === null) {
-            return null;
+            return new Collection;
         }
 
         $derogations = $ingredient->relationLoaded('derogations')
             ? $ingredient->derogations
             : $ingredient->derogations()->get();
 
-        return $derogations->first(fn (Derogation $derogation): bool => $derogation->status() === DerogationStatus::Active
+        return $derogations->filter(fn (Derogation $derogation): bool => $derogation->status() === DerogationStatus::Active
                 && $derogation->matchesIngredient($ingredient)
                 && match ($derogation->scope) {
                     DerogationScope::AllUses => true,

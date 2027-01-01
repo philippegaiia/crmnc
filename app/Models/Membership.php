@@ -59,6 +59,12 @@ class Membership extends Model
         return $this->hasMany(Payment::class);
     }
 
+    /** @return HasMany<Attestation, $this> */
+    public function attestations(): HasMany
+    {
+        return $this->hasMany(Attestation::class);
+    }
+
     /** @return BelongsTo<User, $this> */
     public function activatedBy(): BelongsTo
     {

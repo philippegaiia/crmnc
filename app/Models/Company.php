@@ -103,6 +103,12 @@ class Company extends Model
         ], filled(...)));
     }
 
+    /** @return HasMany<Attestation, $this> */
+    public function attestations(): HasMany
+    {
+        return $this->hasMany(Attestation::class);
+    }
+
     public function isActiveMember(): bool
     {
         return $this->memberships()->coveringToday()->exists();

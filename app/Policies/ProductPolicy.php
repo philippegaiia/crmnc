@@ -49,7 +49,7 @@ class ProductPolicy
      */
     public function delete(User $user, Product $product): bool
     {
-        return $this->update($user, $product) && ! Derogation::existsFor('product_id', $product->getKey());
+        return $this->update($user, $product) && ! Derogation::existsFor('product_id', $product->getKey()) && ! $product->isAttested();
     }
 
     /**
