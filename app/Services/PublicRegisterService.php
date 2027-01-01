@@ -35,17 +35,21 @@ class PublicRegisterService
             /** @var Company $company */
             $company = $membership->company;
             $attestation = $membership->attestations->first();
+            $lines = $attestation->products ?? [];
+            $whiteLabelBrands = $this->whiteLabelBrands($lines);
             $products = [];
 
-            foreach ($attestation->products ?? [] as $line) {
+            foreach ($lines as $line) {
                 $product = $this->registeredProduct($line, $derogations);
 
                 if ($product === null) {
                     continue;
                 }
 
-                if ($this->isWhiteLabel($line)) {
-                    $brands[PublicRegisterSearch::plain($product->brand)][] = $product;
+                $brand = PublicRegisterSearch::plain($product->brand);
+
+                if (in_array($brand, $whiteLabelBrands, true)) {
+                    $brands[$brand][] = $product;
                 } else {
                     $products[] = $product;
                 }
@@ -141,11 +145,23 @@ class PublicRegisterService
     }
 
     /**
-     * A client recorded after the attestation counts too, so its maker is protected without waiting for a new attestation.
+     * Brands this company makes for a client. One product with a client is enough for the whole brand, whether the client
+     * was recorded before or after the attestation: a forgotten field must not reveal the maker.
+     *
+     * @param  iterable<AttestationProduct>  $lines
+     * @return list<string>
      */
-    private function isWhiteLabel(AttestationProduct $line): bool
+    private function whiteLabelBrands(iterable $lines): array
     {
-        return filled($line->snapshot['white_label_client']) || filled($line->product?->white_label_client);
+        $brands = [];
+
+        foreach ($lines as $line) {
+            if (filled($line->snapshot['white_label_client']) || filled($line->product?->white_label_client)) {
+                $brands[] = PublicRegisterSearch::plain($line->snapshot['brand']);
+            }
+        }
+
+        return $brands;
     }
 
     private function companyName(Company $company): string

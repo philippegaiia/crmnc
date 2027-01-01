@@ -70,13 +70,15 @@ class PublicRegisterSearch
     }
 
     /**
+     * Whether every word starts a word of the text.
+     *
      * @param  array<string>  $words
      */
     private function contains(string $text, array $words): bool
     {
-        $text = self::plain($text);
+        $text = ' '.self::plain($text);
 
-        return array_all($words, fn (string $word): bool => str_contains($text, $word));
+        return array_all($words, fn (string $word): bool => str_contains($text, ' '.$word));
     }
 
     /**
@@ -155,8 +157,8 @@ class PublicRegisterSearch
     private function inTown(string $town): string
     {
         return match (true) {
-            str_starts_with($town, 'Le ') => 'au '.substr($town, 3),
-            str_starts_with($town, 'Les ') => 'aux '.substr($town, 4),
+            str_starts_with(strtolower($town), 'le ') => 'au '.substr($town, 3),
+            str_starts_with(strtolower($town), 'les ') => 'aux '.substr($town, 4),
             default => 'à '.$town,
         };
     }

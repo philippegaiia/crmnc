@@ -36,13 +36,13 @@ beforeEach(function () {
         ]);
     };
     // What a visitor's browser sends while typing.
-    $this->type = function (TestResponse $page, string $query): TestResponse {
+    $this->type = function (TestResponse $page, string $query, int $copies = 1): TestResponse {
         // Each real request starts with a fresh Livewire.
         Livewire::flushState();
         preg_match('/wire:snapshot="([^"]+)"/', (string) $page->getContent(), $found);
 
         return $this->withHeaders(['X-Livewire' => '1'])->postJson(app(HandleRequests::class)->getUpdateUri(), [
-            'components' => [['snapshot' => html_entity_decode($found[1], ENT_QUOTES), 'updates' => ['q' => $query], 'calls' => []]],
+            'components' => array_fill(0, $copies, ['snapshot' => html_entity_decode($found[1], ENT_QUOTES), 'updates' => ['q' => $query], 'calls' => []]),
         ]);
     };
 });
@@ -163,6 +163,12 @@ it('limits how often one visitor can ask, while typing too', function () {
 
     ($this->type)($page, 'a')->assertTooManyRequests();
     $this->get('/registre')->assertTooManyRequests();
+});
+
+it('counts every search of a grouped request', function () {
+    ($this->open)();
+
+    ($this->type)($this->get('/registre')->assertOk(), 'a', copies: 120)->assertTooManyRequests();
 });
 
 it('leads the home page to the register when open, otherwise to the member sign-in', function () {

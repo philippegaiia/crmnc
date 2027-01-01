@@ -176,6 +176,37 @@ it('treats a product as white label as soon as a client is recorded, even after 
     expect(($this->names)())->toBe(["L'Atelier du Rucher", 'Rucher']);
 });
 
+it('treats a product as white label when only the attestation names a client', function () {
+    ($this->attest)(($this->member)(), ['white_label_client' => 'Client SA'])->product->update(['white_label_client' => null]);
+
+    expect(($this->names)())->toBe(["L'Atelier du Rucher", 'Rucher']);
+});
+
+it('keeps a whole brand away from its maker when one of its products has a client', function (ProductCommercialStatus $status) {
+    $membership = ($this->member)();
+    ($this->attest)($membership, ['name' => 'Avec client', 'brand' => 'Élan', 'white_label_client' => 'X', 'commercial_status' => $status]);
+    ($this->attest)($membership, ['name' => 'Client oublié', 'brand' => 'ELAN']);
+
+    $maker = collect(($this->entries)())->sole(fn (RegisterEntry $entry): bool => $entry->isMember);
+    expect($maker->products)->toBe([])->and(($this->products)())->toContain('Client oublié');
+})->with([ProductCommercialStatus::Commercialise, ProductCommercialStatus::Suspendu]);
+
+it('shows a product from the first to the last day of its attestation, in Paris', function () {
+    $membership = ($this->member)(membership: ['starts_on' => '2026-07-11', 'ends_on' => '2027-12-31']);
+    ($this->attest)($membership);
+    Attestation::query()->update(['valid_from' => '2027-04-02', 'valid_until' => '2027-07-10']);
+
+    $shownAt = function (string $moment): int {
+        $this->travelTo($moment);
+
+        return count(($this->products)());
+    };
+    expect($shownAt('2027-04-01 21:59:00'))->toBe(0)
+        ->and($shownAt('2027-04-01 22:01:00'))->toBe(1)
+        ->and($shownAt('2027-07-10 21:59:00'))->toBe(1)
+        ->and($shownAt('2027-07-10 22:01:00'))->toBe(0);
+});
+
 it('gathers the white-label products of one brand, whoever makes them', function () {
     ($this->attest)(($this->member)(), ['name' => 'B', 'brand' => 'Élan', 'white_label_client' => 'X']);
     ($this->attest)(($this->member)(['usual_name' => 'Autre']), ['name' => 'A', 'brand' => 'elan', 'white_label_client' => 'X']);

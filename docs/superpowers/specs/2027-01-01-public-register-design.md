@@ -60,7 +60,7 @@ The brand on a white-label product is usually the client's, so listing it under 
 
 So a product with a white-label client is listed under **its brand**, as a separate entry with « Fabriqué par un adhérent de l'association ». The maker's name, town and website are not in the page, and the client's name field is never shown.
 
-Added while building: this entry shows no attestation end date. The maker's own entry has the same date, so the two could be matched. A client recorded after the attestation also counts, which protects the maker without waiting for a new attestation.
+Added while building: this entry shows no attestation end date. The maker's own entry has the same date, so the two could be matched. A client recorded after the attestation also counts, which protects the maker without waiting for a new attestation. One product with a client is enough to keep the company's whole brand apart.
 
 ## The page
 
@@ -85,6 +85,7 @@ The header links back to the association's website. The short text at the bottom
 
 - **Paramètres → Registre public** (admin only): an « Ouvrir le registre au public » switch, **off at first**, and the explanatory text. While it is off, visitors get "page not found". Signed-in staff see the page with a « Non publié » banner, so it can be checked with real data first.
 - **Company form** (staff only): « Afficher dans le registre public », on by default. Members see its value but can't change it.
+- **Suspended and withdrawn products:** a member can still suspend or withdraw a product, but only staff can undo it. Otherwise a member could put a product suspended by staff back in the register.
 - **Company names become staff-only.** Today a member can edit its own legal and usual name, and the change would appear publicly at once. Members can still edit their town and website.
 - `/` currently shows Laravel's default welcome page. It will lead to the register when it is open, and otherwise to the member sign-in page.
 
@@ -97,7 +98,7 @@ The header links back to the association's website. The short text at the bottom
 - Migration: `companies.is_listed_publicly`, boolean, default true.
 - Fonts are served from our own server through the existing Vite font plugin, so visitors' browsers never contact a third party. No new package.
 - No cookies beyond Laravel's session, and no tracking.
-- The route is rate-limited. Search engines may index the page only when it is open.
+- Each visitor can make 120 requests a minute, counted per search even when several are grouped. Search engines may index the page only when it is open.
 
 ## Tests
 

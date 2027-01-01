@@ -8,6 +8,7 @@ use App\Filament\Resources\FormulaVersions\Pages\CreateFormulaVersion;
 use App\Filament\Resources\FormulaVersions\Pages\EditFormulaVersion;
 use App\Filament\Resources\LabIngredients\Pages\CreateLabIngredient;
 use App\Filament\Resources\Products\Pages\CreateProduct;
+use App\Filament\Resources\Products\Pages\EditProduct;
 use App\Models\Company;
 use App\Models\Formula;
 use App\Models\FormulaVersion;
@@ -71,6 +72,35 @@ it('rejects a tampered company on product creation', function () {
         ->assertHasFormErrors(['company_id']);
 
     expect(Product::query()->where('name', 'Produit falsifié')->exists())->toBeFalse();
+});
+
+it('does not let a member lift a suspension or a withdrawal, even with a forged request', function (ProductCommercialStatus $status) {
+    $product = Product::factory()->for($this->ownCompany)->create(['commercial_status' => $status, 'name' => 'Avant']);
+    $product->category->companies()->attach($this->ownCompany);
+
+    livewire(EditProduct::class, ['record' => $product->getRouteKey()])
+        ->assertFormFieldDisabled('commercial_status')
+        ->set('data.commercial_status', ProductCommercialStatus::Commercialise->value)
+        ->set('data.name', 'Après')
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($product->refresh())->commercial_status->toBe($status)->name->toBe('Après');
+})->with([ProductCommercialStatus::Suspendu, ProductCommercialStatus::Retire]);
+
+it('lets members change the status of their other products, and staff change every status', function () {
+    $product = Product::factory()->for($this->ownCompany)->create(['commercial_status' => ProductCommercialStatus::Brouillon]);
+    $product->category->companies()->attach($this->ownCompany);
+
+    livewire(EditProduct::class, ['record' => $product->getRouteKey()])
+        ->fillForm(['commercial_status' => ProductCommercialStatus::Retire])->call('save')->assertHasNoFormErrors();
+    expect($product->refresh()->commercial_status)->toBe(ProductCommercialStatus::Retire);
+
+    $this->actingAs(User::factory()->gestionnaire()->create());
+    Filament::setCurrentPanel('admin');
+    livewire(EditProduct::class, ['record' => $product->getRouteKey()])
+        ->fillForm(['commercial_status' => ProductCommercialStatus::Commercialise])->call('save')->assertHasNoFormErrors();
+    expect($product->refresh()->commercial_status)->toBe(ProductCommercialStatus::Commercialise);
 });
 
 it('rejects a tampered company on laboratory ingredient creation', function () {

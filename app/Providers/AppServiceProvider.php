@@ -7,15 +7,10 @@ use Carbon\CarbonImmutable;
 use Filament\Schemas\Schema;
 use Filament\Support\Facades\FilamentTimezone;
 use Filament\Tables\Table;
-use Illuminate\Cache\RateLimiting\Limit;
-use Illuminate\Http\Request;
-use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
-use Livewire\Livewire;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -35,19 +30,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         $this->configureFrenchDateFormats();
 
-        $this->configureRateLimits();
-
         FilamentTimezone::set(ParisCalendar::timezone());
-    }
-
-    /**
-     * The middleware is persistent so that searches sent while typing count too, not only page loads.
-     */
-    protected function configureRateLimits(): void
-    {
-        RateLimiter::for('public-register', fn (Request $request): Limit => Limit::perMinute(120)->by((string) $request->ip()));
-
-        Livewire::addPersistentMiddleware(ThrottleRequests::class);
     }
 
     /**

@@ -11,7 +11,6 @@ Route::get('/', fn (SettingsService $settings): RedirectResponse => to_route(
 ))->name('home');
 
 Route::livewire('/registre', PublicRegister::class)
-    ->middleware('throttle:public-register')
     ->name('public-register');
 
 Route::get('/attestations/{attestation}/pdf', DownloadAttestationController::class)

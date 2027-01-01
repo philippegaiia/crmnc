@@ -52,6 +52,11 @@ it('ignores accents, capitals, apostrophes, hyphens and word order', function (s
         ->and(($this->ask)($query)->entries[0]->name)->toBe('La Cuve à Froid');
 })->with(['CUVE A FROID', "coeur d'avoine", 'cœur d’avoine', 'froid cuve', 'arles', 'bouches du rhone', 'Bouches-du-Rhône']);
 
+it('matches the start of words, not text inside them', function () {
+    expect(($this->ask)('ume')->entries)->toBe([])
+        ->and(($this->ask)('lai toil')->answer)->toStartWith('Oui. Lait de toilette');
+});
+
 it('shows every entry when nothing is typed and none when nothing matches', function () {
     expect(($this->ask)('')->entries)->toBe($this->register)
         ->and(($this->ask)('xyz')->entries)->toBe([]);
@@ -93,4 +98,4 @@ it('contracts the article of a town', function (string $town, string $expected) 
     $entry = new RegisterEntry('Zoé', true, [], $town);
 
     expect(app(PublicRegisterSearch::class)->search([$entry], 'zoe')->answer)->toStartWith("Zoé, {$expected}, est adhérent");
-})->with([['Le Havre', 'au Havre'], ['Les Sables-d’Olonne', 'aux Sables-d’Olonne'], ['La Rochelle', 'à La Rochelle'], ['Lens', 'à Lens']]);
+})->with([['Le Havre', 'au Havre'], ['Les Sables-d’Olonne', 'aux Sables-d’Olonne'], ['LE MANS', 'au MANS'], ['La Rochelle', 'à La Rochelle'], ['Lens', 'à Lens']]);

@@ -41,7 +41,7 @@
                     autocapitalize="none"
                     spellcheck="false"
                     enterkeyhint="search"
-                    class="w-full appearance-none rounded-none border-b-3 border-forest bg-transparent pt-1 pb-3 font-serif text-[clamp(2rem,5.6vw,4.25rem)]/[1.15] tracking-[-0.02em] placeholder:text-[#5f7165] focus:border-ink focus:shadow-[0_3px_0_var(--color-ink)] focus:outline-none"
+                    class="w-full appearance-none rounded-none border-b-3 border-forest bg-transparent pt-1 pb-3 font-serif text-[clamp(2rem,5.6vw,4.25rem)]/[1.15] tracking-[-0.02em] placeholder:text-[#5f7165] focus:border-ink focus:shadow-[0_3px_0_var(--color-ink)] focus:outline-hidden [&::-webkit-search-cancel-button]:hidden"
                 >
                 <p aria-live="polite" class="mt-7 min-h-[2.8em] max-w-[33em] font-serif text-[clamp(1.3rem,2.5vw,1.8rem)]/[1.38] text-pretty wrap-anywhere">{{ $result->answer }}</p>
             </div>
