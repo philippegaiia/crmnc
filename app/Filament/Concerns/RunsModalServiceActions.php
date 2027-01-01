@@ -33,6 +33,10 @@ trait RunsModalServiceActions
             $action->halt();
         }
 
+        if (method_exists($this, 'refreshRecordDisplay')) {
+            $this->refreshRecordDisplay();
+        }
+
         Notification::make()->title($successTitle)->success()->send();
     }
 }

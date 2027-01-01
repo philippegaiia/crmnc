@@ -58,7 +58,10 @@ class User extends Authenticatable implements FilamentUser
         return IngredientReview::query()->where('reviewer_id', $id)->orWhere('submitted_by', $id)->exists()
             || Derogation::query()->where('granted_by', $id)->orWhere('lifted_by', $id)->exists()
             || FormulaEvaluation::query()->where('evaluator_id', $id)->orWhere('decided_by', $id)->exists()
-            || EvaluationCheck::query()->where('evaluator_id', $id)->exists();
+            || EvaluationCheck::query()->where('evaluator_id', $id)->exists()
+            || Membership::query()->where('activated_by', $id)->orWhere('terminated_by', $id)->exists()
+            || Payment::query()->where('recorded_by', $id)->orWhere('cancelled_by', $id)->exists()
+            || Attestation::query()->where('issued_by', $id)->orWhere('revoked_by', $id)->exists();
     }
 
     public function canAccessPanel(Panel $panel): bool

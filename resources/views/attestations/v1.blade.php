@@ -12,9 +12,9 @@
         .number { margin: 0 0 9mm; font-size: 11pt; color: #4b5563; }
         .company { margin-bottom: 7mm; }
         .company strong { font-size: 12pt; }
-        table { width: 100%; border-collapse: collapse; margin: 6mm 0; font-size: 9pt; }
+        table { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 6mm 0; font-size: 9pt; }
         th { text-align: left; color: #4b5563; font-weight: normal; border-bottom: 1px solid #6b7280; padding: 2mm 2mm 2mm 0; }
-        td { vertical-align: top; border-bottom: 1px solid #e5e7eb; padding: 2.5mm 2mm 2.5mm 0; }
+        td { vertical-align: top; word-wrap: break-word; border-bottom: 1px solid #e5e7eb; padding: 2.5mm 2mm 2.5mm 0; }
         tr { page-break-inside: avoid; }
         thead { display: table-header-group; }
         .signature { margin-top: 12mm; page-break-inside: avoid; }
@@ -50,7 +50,7 @@
 
     <table>
         <thead>
-            <tr><th>Produit</th><th>Marque</th><th>Catégorie</th><th>Formule</th><th>Décision</th></tr>
+            <tr><th style="width: 29%">Produit</th><th style="width: 17%">Marque</th><th style="width: 16%">Catégorie</th><th style="width: 15%">Formule</th><th style="width: 23%">Décision</th></tr>
         </thead>
         <tbody>
             @foreach ($attestation->products as $product)

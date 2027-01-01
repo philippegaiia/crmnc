@@ -2,6 +2,7 @@
 
 use App\Enums\AttestationStatus;
 use App\Enums\FormulaVersionStatus;
+use App\Enums\ProductCommercialStatus;
 use App\Filament\Resources\Attestations\Pages\ListAttestations;
 use App\Filament\Resources\Attestations\Pages\ViewAttestation;
 use App\Filament\Resources\Companies\Pages\ViewCompany;
@@ -141,4 +142,15 @@ it('shows members their own attestations, downloadable only while in force', fun
     ($this->actAs)(User::factory()->adherent()->create(), 'portal');
     livewire(ListAttestations::class)->assertCanNotSeeTableRecords([$attestation]);
     $this->get("/portal/attestations/{$attestation->getKey()}")->assertNotFound();
+});
+
+it('warns about unpaid memberships and dropped products when replacing', function () {
+    $first = ($this->issued)();
+    $this->product->update(['commercial_status' => ProductCommercialStatus::Suspendu]);
+    ($this->actAs)($this->manager);
+
+    livewire(ViewAttestation::class, ['record' => $first->getKey()])
+        ->mountAction('replaceAttestation')
+        ->assertMountedActionModalSee('pas entièrement réglée')
+        ->assertMountedActionModalSee('Savon doux');
 });

@@ -21,6 +21,7 @@ class MembershipsTable
 
         return $table
             ->defaultSort('starts_on', 'desc')
+            ->emptyStateHeading('Aucune adhésion')
             ->columns([
                 TextColumn::make('company.legal_name')->label('Société')->searchable()->sortable(),
                 TextColumn::make('starts_on')->label('Du')->date('d/m/Y')->sortable(),

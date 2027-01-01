@@ -1,7 +1,11 @@
 <?php
 
+use App\Enums\CompanyCommercialStatus;
+use App\Enums\CompanyOrigin;
 use App\Enums\MembershipStatus;
 use App\Filament\Pages\ManageSettings;
+use App\Filament\Resources\Companies\Pages\EditCompany;
+use App\Filament\Resources\Companies\Pages\ListCompanies;
 use App\Filament\Resources\Companies\Pages\ViewCompany;
 use App\Filament\Resources\Companies\RelationManagers\MembershipsRelationManager;
 use App\Filament\Resources\Memberships\Pages\ListMemberships;
@@ -144,4 +148,39 @@ it('saves the membership and attestation settings', function () {
     expect($settings->membershipFee())->toBe('1180.50')
         ->and($settings->membershipMonths())->toBe(6)
         ->and($settings->association()['signatory_name'])->toBe('Michel');
+});
+
+it('keeps internal company information from members on every company screen', function () {
+    $this->company->update(['commercial_status' => 'sans_suite', 'origin' => 'linkedin']);
+    ($this->actAs)(User::factory()->adherent($this->company)->create(), 'portal');
+
+    $this->get("/portal/companies/{$this->company->getKey()}/edit")->assertOk()->assertDontSee('Note confidentielle')->assertDontSee('sans_suite');
+    livewire(ListCompanies::class)->assertTableColumnHidden('commercial_status');
+    livewire(EditCompany::class, ['record' => $this->company->getKey()])
+        ->set('data.notes_internal', 'Modifié')
+        ->set('data.origin', 'salon')
+        ->fillForm(['city' => 'Arles', 'phone' => '0490000000'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($this->company->refresh()->notes_internal)->toBe('Note confidentielle')
+        ->and($this->company->commercial_status)->toBe(CompanyCommercialStatus::SansSuite)
+        ->and($this->company->origin)->toBe(CompanyOrigin::LinkedIn)
+        ->and($this->company->city)->toBe('Arles');
+
+    ($this->actAs)($this->manager);
+    livewire(EditCompany::class, ['record' => $this->company->getKey()])->assertSchemaStateSet(['notes_internal' => 'Note confidentielle']);
+});
+
+it('keeps the correction and termination dialogs open when refused', function () {
+    $membership = Membership::factory()->active()->for($this->company)->create();
+    ($this->actAs)($this->manager);
+
+    livewire(ViewMembership::class, ['record' => $membership->getKey()])
+        ->callAction('editMembership', ['amount_due' => '1.150,50'])
+        ->assertActionMounted('editMembership');
+    livewire(ViewMembership::class, ['record' => $membership->getKey()])
+        ->callAction('terminate', ['terminated_on' => '2027-04-15', 'termination_reason' => 'Long motif'])
+        ->assertActionMounted('terminate')
+        ->assertSchemaStateSet(['termination_reason' => 'Long motif']);
 });

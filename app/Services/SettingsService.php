@@ -15,6 +15,8 @@ use Illuminate\Support\Facades\Validator;
  */
 class SettingsService
 {
+    public const int MAX_MEMBERSHIP_MONTHS = 24;
+
     use NormalizesAmounts;
 
     private const array MEMBERSHIP_KEYS = [
@@ -123,7 +125,7 @@ class SettingsService
             'criteria.*.label' => ['required', 'string', 'max:255', 'distinct'],
             'criteria.*.is_required' => ['required', 'boolean'],
             'membership_fee' => ['sometimes', 'nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999'],
-            'membership_months' => ['sometimes', 'required', 'integer', 'min:1', 'max:24'],
+            'membership_months' => ['sometimes', 'required', 'integer', 'min:1', 'max:'.self::MAX_MEMBERSHIP_MONTHS],
             'association_name' => ['sometimes', 'required', 'string', 'max:255'],
             'association_address' => ['sometimes', 'nullable', 'string', 'max:500'],
             'signatory_name' => ['sometimes', 'nullable', 'string', 'max:255'],

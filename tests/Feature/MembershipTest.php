@@ -252,3 +252,39 @@ it('proposes the default fee from the settings', function () {
     expect($this->memberships->defaultFee())->toBe('180.00')
         ->and(ParisCalendar::today()->toDateString())->toBe('2027-03-15');
 });
+
+it('keeps the agreed duration of an existing membership when the setting changes', function () {
+    $membership = ($this->create)('2027-03-15');
+    app(SettingsService::class)->update([
+        'sla_days' => 15, 'total_tolerance' => 0.01, 'criteria' => app(SettingsService::class)->criteria(), 'membership_months' => 6,
+    ], User::factory()->admin()->create());
+
+    $this->memberships->update($membership, $this->manager, ['starts_on' => '2027-03-15', 'amount_due' => '99']);
+    expect($membership->refresh()->ends_on->toDateString())->toBe('2028-03-14');
+
+    $this->memberships->update($membership, $this->manager, ['starts_on' => '2027-04-01', 'amount_due' => '99']);
+    expect($membership->refresh()->ends_on->toDateString())->toBe('2028-03-31');
+});
+
+it('ignores a renewal terminated before it began when proposing the next start', function () {
+    $renewal = $this->activation->activate(($this->create)('2027-07-01'), $this->manager);
+    $this->activation->terminate($renewal, $this->manager, '2027-03-15', 'Annulée');
+
+    expect($this->memberships->proposedStart($this->company)->toDateString())->toBe('2027-03-15');
+});
+
+it('never lets a user who handled a membership or payment be deleted', function (string $action) {
+    $admin = User::factory()->admin()->create();
+    expect($admin->can('delete', $this->manager))->toBeTrue();
+    $membership = Membership::factory()->for($this->company)->create();
+    $other = User::factory()->gestionnaire()->create();
+
+    match ($action) {
+        'activated' => $this->activation->activate($membership, $this->manager),
+        'terminated' => $this->activation->terminate($this->activation->activate($membership, $other), $this->manager, '2027-03-15', 'Départ'),
+        'recorded' => ($this->pay)($membership, 10),
+        'cancelled' => $this->payments->cancel(Payment::factory()->for($membership)->create(['recorded_by' => $other->getKey()]), $this->manager, 'Erreur'),
+    };
+
+    expect($admin->can('delete', $this->manager))->toBeFalse();
+})->with(['activated', 'terminated', 'recorded', 'cancelled']);

@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\Attestations\Pages;
 
 use App\Enums\AttestationStatus;
-use App\Enums\MembershipStatus;
 use App\Filament\Concerns\IssuesAttestations;
 use App\Filament\Concerns\RunsServiceActions;
 use App\Filament\Resources\Attestations\AttestationResource;
@@ -40,9 +39,9 @@ class ViewAttestation extends ViewRecord
                     ->icon('heroicon-o-arrow-path')
                     ->visible(fn (): bool => $this->isInForce()
                         && $this->userCan('replace', $this->attestation())
-                        && $this->attestation()->membership?->currentStatus() === MembershipStatus::Active)
+                        && $this->canBeAttested($this->attestation()->membership))
                     ->modalWidth(Width::TwoExtraLarge)
-                    ->modalDescription(fn (): string => "Une nouvelle attestation sera émise avec les données actuelles et un nouveau numéro. L'adhérent ne pourra plus télécharger {$this->attestation()->number}.")
+                    ->modalDescription(fn (): string => $this->unpaidWarning($this->attestation()->membership).$this->droppedProductsWarning()."Une nouvelle attestation sera émise avec les données actuelles et un nouveau numéro. L'adhérent ne pourra plus télécharger {$this->attestation()->number}.")
                     ->modalSubmitActionLabel("Remplacer l'attestation")
                     ->schema(fn (): array => [
                         $this->attestedProductsField(
@@ -65,6 +64,7 @@ class ViewAttestation extends ViewRecord
                     ->color('danger')
                     ->visible(fn (): bool => $this->isInForce() && $this->userCan('revoke', $this->attestation()))
                     ->modalDescription("Cette action est définitive. L'adhérent ne pourra plus télécharger l'attestation, mais un exemplaire déjà téléchargé reste en circulation.")
+                    ->modalSubmitActionLabel("Révoquer l'attestation")
                     ->schema([
                         Textarea::make('revocation_reason')->label('Motif')->helperText("L'adhérent verra ce motif.")->required()->maxLength(5000)->rows(3),
                     ])
@@ -79,6 +79,16 @@ class ViewAttestation extends ViewRecord
                 ->color('gray')
                 ->dropdownWidth(Width::ExtraSmall),
         ];
+    }
+
+    private function droppedProductsWarning(): string
+    {
+        $company = $this->attestation()->membership?->company;
+        $eligibleIds = $company === null ? [] : app(AttestationIssuanceService::class)->eligibleProducts($company)->modelKeys();
+        $dropped = $this->attestation()->products->reject(fn (AttestationProduct $line): bool => in_array($line->product_id, $eligibleIds, true));
+
+        return $dropped->isEmpty() ? '' : "Ces produits ne sont plus éligibles et n'y figureront plus : "
+            .$dropped->map(fn (AttestationProduct $line): string => $line->snapshot['name'])->implode(', ').'. ';
     }
 
     private function isInForce(): bool

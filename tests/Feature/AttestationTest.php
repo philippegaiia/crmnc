@@ -271,3 +271,59 @@ it('serves the PDF only to people allowed to read it', function () {
     $this->actingAs($member)->get($url)->assertForbidden();
     $this->actingAs($this->manager)->get($url)->assertOk();
 });
+
+it('refuses to issue or replace for a deleted company', function () {
+    $product = ($this->eligible)();
+    $attestation = ($this->issue)($product);
+    $this->company->delete();
+
+    expect(fn () => $this->attestations->replace($attestation, $this->manager, [$product->getKey()], 'Nom'))->toThrow(ValidationException::class, 'supprimée')
+        ->and($attestation->refresh()->status)->toBe(AttestationStatus::Issued);
+    $this->attestations->revoke($attestation, $this->manager, 'Société supprimée');
+    expect(fn () => ($this->issue)($product))->toThrow(ValidationException::class, 'supprimée');
+});
+
+it('never lets a user who issued or revoked an attestation be deleted', function () {
+    $revoker = User::factory()->gestionnaire()->create();
+    $attestation = ($this->issue)(($this->eligible)());
+    expect($this->admin->can('delete', $this->manager))->toBeFalse()->and($this->admin->can('delete', $revoker))->toBeTrue();
+
+    $this->attestations->revoke($attestation, $revoker, 'Erreur');
+    expect($this->admin->can('delete', $revoker))->toBeFalse();
+});
+
+it('stays in force after a derogation it relied on expires', function () {
+    $attestation = ($this->issue)(($this->eligible)(expiresAt: '2027-04-01'));
+    $before = app(AttestationPdfRenderer::class)->html($attestation);
+    $this->travelTo('2027-05-01 12:00:00');
+
+    $fresh = Attestation::query()->whereKey($attestation->getKey())->firstOrFail();
+    expect($fresh->status)->toBe(AttestationStatus::Issued)->and(app(AttestationPdfRenderer::class)->html($fresh))->toBe($before);
+});
+
+it('no longer serves a replaced attestation to its member', function () {
+    $product = ($this->eligible)();
+    $first = ($this->issue)($product);
+    $second = $this->attestations->replace($first, $this->manager, [$product->getKey()], 'Nom');
+    $this->actingAs(User::factory()->adherent($this->company)->create());
+
+    $this->get(route('attestations.download', $first))->assertForbidden();
+    $this->get(route('attestations.download', $second))->assertOk();
+});
+
+it('marks the preview and gives it no number', function () {
+    $attestation = ($this->issue)(($this->eligible)());
+
+    expect(app(AttestationPdfRenderer::class)->html($attestation, isPreview: true))->toContain('APERÇU')->not->toContain('NC-2027-0001');
+});
+
+it('restores the old attestation and removes the new file when replacing fails late', function () {
+    $product = ($this->eligible)();
+    $first = ($this->issue)($product);
+    Document::creating(fn () => throw new RuntimeException('disque plein'));
+
+    expect(fn () => $this->attestations->replace($first, $this->manager, [$product->getKey()], 'Nom'))->toThrow(RuntimeException::class)
+        ->and($first->refresh()->status)->toBe(AttestationStatus::Issued)
+        ->and(Attestation::query()->count())->toBe(1)
+        ->and(Storage::disk('local')->allFiles())->toBe([$first->document->file_path]);
+});

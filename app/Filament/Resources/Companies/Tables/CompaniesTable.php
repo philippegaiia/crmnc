@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Companies\Tables;
 
 use App\Enums\CompanyCommercialStatus;
+use App\Filament\Resources\Companies\CompanyResource;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -28,6 +29,7 @@ class CompaniesTable
                 TextColumn::make('commercial_status')
                     ->label('Statut')
                     ->badge()
+                    ->visible(fn (): bool => CompanyResource::showsInternalDetails())
                     ->sortable(),
                 TextColumn::make('country.name_fr')
                     ->label('Pays')
@@ -43,7 +45,8 @@ class CompaniesTable
             ->filters([
                 SelectFilter::make('commercial_status')
                     ->label('Statut')
-                    ->options(CompanyCommercialStatus::class),
+                    ->options(CompanyCommercialStatus::class)
+                    ->visible(fn (): bool => CompanyResource::showsInternalDetails()),
                 SelectFilter::make('country')
                     ->label('Pays')
                     ->relationship('country', 'name_fr'),

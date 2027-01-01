@@ -33,11 +33,13 @@ class MembershipsRelationManager extends RelationManager
             ->modelLabel('adhésion')
             ->pluralModelLabel('adhésions')
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['company', 'payments']))
+            ->searchable(false)
             ->filters([])
             ->headerActions([
                 Action::make('createMembership')
                     ->label('Nouvelle adhésion')
                     ->authorize('create', Membership::class)
+                    ->modalSubmitActionLabel("Créer l'adhésion")
                     ->schema(fn (): array => MembershipForm::create($this->company()))
                     ->action(fn (array $data, Action $action, MembershipService $memberships) => $this->runModalServiceAction(
                         $action,

@@ -106,19 +106,25 @@ trait IssuesAttestations
 
         return $user instanceof User
             && $user->can('issue', Attestation::class)
-            && $membership?->currentStatus() === MembershipStatus::Active
-            && ! $membership->attestations()->where('status', AttestationStatus::Issued)->exists();
+            && $this->canBeAttested($membership)
+            && ! $membership?->attestations()->where('status', AttestationStatus::Issued)->exists();
+    }
+
+    private function canBeAttested(?Membership $membership): bool
+    {
+        return $membership?->currentStatus() === MembershipStatus::Active && $membership->company?->trashed() === false;
     }
 
     private function issuanceNotice(?Membership $membership): string
     {
-        $notice = "L'attestation ne pourra plus être modifiée, seulement remplacée ou révoquée.";
+        return $this->unpaidWarning($membership)."L'attestation ne pourra plus être modifiée, seulement remplacée ou révoquée.";
+    }
 
-        if ($membership !== null && app(MembershipPaymentStatusService::class)->status($membership) !== MembershipPaymentStatus::Paid) {
-            $notice = "Attention : l'adhésion n'est pas entièrement réglée. ".$notice;
-        }
-
-        return $notice;
+    private function unpaidWarning(?Membership $membership): string
+    {
+        return $membership !== null && app(MembershipPaymentStatusService::class)->status($membership) !== MembershipPaymentStatus::Paid
+            ? "Attention : l'adhésion n'est pas entièrement réglée. "
+            : '';
     }
 
     private function openAttestation(Action $action, ?Attestation $attestation): void

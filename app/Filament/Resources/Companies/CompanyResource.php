@@ -69,6 +69,16 @@ class CompanyResource extends Resource
         return $query;
     }
 
+    /**
+     * Commercial follow-up and internal notes are for staff only; members see their own company without them.
+     */
+    public static function showsInternalDetails(): bool
+    {
+        $user = Filament::auth()->user();
+
+        return $user instanceof User && $user->role !== UserRole::Adherent;
+    }
+
     public static function getRelations(): array
     {
         return [

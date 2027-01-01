@@ -40,6 +40,7 @@ class PaymentsRelationManager extends RelationManager
             ->modelLabel('paiement')
             ->pluralModelLabel('paiements')
             ->defaultSort('paid_on', 'desc')
+            ->emptyStateHeading('Aucun paiement')
             ->columns([
                 TextColumn::make('paid_on')->label('Date')->date('d/m/Y')->sortable(),
                 TextColumn::make('type')->label('Type')->badge(),
@@ -56,6 +57,7 @@ class PaymentsRelationManager extends RelationManager
                 Action::make('recordPayment')
                     ->label('Enregistrer un paiement')
                     ->authorize('create', Payment::class)
+                    ->modalSubmitActionLabel('Enregistrer')
                     ->schema([
                         DatePicker::make('paid_on')->label('Date')->default(fn (): string => ParisCalendar::today()->toDateString())->required(),
                         Select::make('type')->label('Type')->options(PaymentType::class)->default(PaymentType::Receipt->value)->selectablePlaceholder(false)->required(),

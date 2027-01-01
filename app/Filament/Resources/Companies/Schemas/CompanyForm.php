@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Companies\Schemas;
 use App\Enums\CompanyCommercialStatus;
 use App\Enums\CompanyOrigin;
 use App\Enums\Language;
+use App\Filament\Resources\Companies\CompanyResource;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -30,10 +31,12 @@ class CompanyForm
                             ->label('Statut commercial')
                             ->options(CompanyCommercialStatus::class)
                             ->default(CompanyCommercialStatus::DemandeInfo)
+                            ->visible(fn (): bool => CompanyResource::showsInternalDetails())
                             ->required(),
                         Select::make('origin')
                             ->label('Origine du contact')
-                            ->options(CompanyOrigin::class),
+                            ->options(CompanyOrigin::class)
+                            ->visible(fn (): bool => CompanyResource::showsInternalDetails()),
                         Select::make('preferred_language')
                             ->label('Langue préférée')
                             ->options(Language::class)
@@ -64,6 +67,7 @@ class CompanyForm
                     ->columns(2)
                     ->columnSpanFull(),
                 Section::make('Notes internes')
+                    ->visible(fn (): bool => CompanyResource::showsInternalDetails())
                     ->schema([
                         Textarea::make('notes_internal')
                             ->label('Notes')

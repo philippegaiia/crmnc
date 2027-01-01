@@ -24,6 +24,7 @@ class ListMemberships extends ListRecords
             Action::make('createMembership')
                 ->label('Nouvelle adhésion')
                 ->authorize('create', Membership::class)
+                ->modalSubmitActionLabel("Créer l'adhésion")
                 ->schema(fn (): array => MembershipForm::create())
                 ->action(fn (array $data, Action $action, MembershipService $memberships) => $this->runModalServiceAction(
                     $action,

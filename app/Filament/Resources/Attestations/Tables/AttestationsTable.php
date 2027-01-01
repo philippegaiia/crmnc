@@ -17,6 +17,7 @@ class AttestationsTable
     {
         return $table
             ->defaultSort('issued_at', 'desc')
+            ->emptyStateHeading('Aucune attestation')
             ->emptyStateDescription("Une attestation s'émet depuis une adhésion active.")
             ->columns([
                 TextColumn::make('number')->label('Numéro')->searchable()->sortable(),

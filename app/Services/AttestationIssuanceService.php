@@ -174,6 +174,10 @@ class AttestationIssuanceService
             throw ValidationException::withMessages(['membership' => "L'adhésion doit être active aujourd'hui."]);
         }
 
+        if ($membership->company->trashed()) {
+            throw ValidationException::withMessages(['company' => 'Cette société a été supprimée.']);
+        }
+
         $association = $this->settings->association();
 
         if ($association['address'] === null || $association['signatory_name'] === null || $association['signatory_role'] === null) {
@@ -262,7 +266,7 @@ class AttestationIssuanceService
     }
 
     /**
-     * Run everything in one transaction; if any step fails, the PDF is removed with the rows.
+     * Run everything in one transaction, retried if the database is busy; if it fails, the PDF is removed with the rows.
      *
      * @param  \Closure(string): Attestation  $callback
      */
@@ -271,7 +275,7 @@ class AttestationIssuanceService
         $filePath = 'documents/'.ParisCalendar::today()->format('Y/m').'/'.Str::uuid().'.pdf';
 
         try {
-            return DB::transaction(fn (): Attestation => $callback($filePath));
+            return DB::transaction(fn (): Attestation => $callback($filePath), attempts: 3);
         } catch (Throwable $exception) {
             Storage::disk('local')->delete($filePath);
 

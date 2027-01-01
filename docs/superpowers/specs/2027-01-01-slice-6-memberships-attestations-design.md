@@ -30,7 +30,7 @@ BUILD_SPEC assumed one membership and one attestation per company per calendar y
 
 | Action | From | To | Rule |
 |---|---|---|---|
-| Create | | `en_attente` | Start date proposed: the day after the latest active membership ends, otherwise today |
+| Create | | `en_attente` | Start date proposed: the day after the company's latest membership ends (a pending one counts; one terminated before it began doesn't), otherwise today |
 | Edit dates and amount | `en_attente` | | The end date follows from the start date and the duration setting |
 | Activate | `en_attente` | `active` | By hand; records who and when |
 | Terminate | `active` | `resiliee` | Date and reason required; the date falls within the period and is not in the future |

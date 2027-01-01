@@ -66,11 +66,12 @@ class ViewMembership extends ViewRecord
                     ->label(fn (): string => $this->membership()->status === MembershipStatus::Pending ? 'Modifier' : 'Corriger le montant dû')
                     ->icon('heroicon-o-pencil-square')
                     ->visible(fn (): bool => $this->canActOn(MembershipStatus::Pending, MembershipStatus::Active))
+                    ->modalSubmitActionLabel('Enregistrer')
                     ->fillForm(fn (): array => MembershipForm::fillFrom($this->membership()))
                     ->schema(fn (): array => $this->membership()->status === MembershipStatus::Pending
-                        ? [MembershipForm::startsOn(), MembershipForm::amountDue()]
+                        ? [MembershipForm::startsOn()->helperText('La durée convenue à la création est conservée.'), MembershipForm::amountDue()]
                         : [MembershipForm::amountDue()])
-                    ->action(fn (array $data, Action $action, MembershipService $memberships) => $this->runServiceAction(
+                    ->action(fn (array $data, Action $action, MembershipService $memberships) => $this->runModalServiceAction(
                         $action,
                         fn (User $user): Membership => $memberships->update($this->membership(), $user, $data),
                         'Adhésion modifiée',
@@ -81,11 +82,12 @@ class ViewMembership extends ViewRecord
                     ->color('danger')
                     ->visible(fn (): bool => $this->canActOn(MembershipStatus::Active))
                     ->modalDescription('Cette action est définitive. Une attestation déjà émise reste valable tant que vous ne la révoquez pas.')
+                    ->modalSubmitActionLabel("Résilier l'adhésion")
                     ->schema([
                         DatePicker::make('terminated_on')->label('Date de résiliation')->default(fn (): string => ParisCalendar::today()->toDateString())->required(),
                         Textarea::make('termination_reason')->label('Motif')->helperText("L'adhérent verra ce motif.")->required()->maxLength(5000)->rows(3),
                     ])
-                    ->action(fn (array $data, Action $action, MembershipActivationService $activation) => $this->runServiceAction(
+                    ->action(fn (array $data, Action $action, MembershipActivationService $activation) => $this->runModalServiceAction(
                         $action,
                         fn (User $user): Membership => $activation->terminate($this->membership(), $user, $data['terminated_on'], (string) $data['termination_reason']),
                         'Adhésion résiliée',
