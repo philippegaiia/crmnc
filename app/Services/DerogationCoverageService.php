@@ -13,16 +13,14 @@ use App\Models\Product;
  */
 class DerogationCoverageService
 {
-    public function __construct(
-        private readonly IngredientReviewSubmissionService $submissionService,
-    ) {}
-
     public function coversLine(FormulaLine $line, ?Product $product = null): bool
     {
         return $this->coveringDerogation($line, $product) !== null;
     }
 
     /**
+     * Callers checking many lines should eager load labIngredient.derogations; otherwise they are read fresh.
+     *
      * Product-scoped derogations only count when that product is given: a formula version can serve several products.
      */
     public function coveringDerogation(FormulaLine $line, ?Product $product = null): ?Derogation
@@ -33,20 +31,39 @@ class DerogationCoverageService
             return null;
         }
 
-        $currentFingerprint = $this->submissionService->fingerprintFor($ingredient, []);
+        $derogations = $ingredient->relationLoaded('derogations')
+            ? $ingredient->derogations
+            : $ingredient->derogations()->get();
 
-        return Derogation::query()
-            ->where('lab_ingredient_id', $ingredient->getKey())
-            ->whereNull('lifted_at')
-            ->orderBy('id')
-            ->get()
-            ->first(fn (Derogation $derogation): bool => $derogation->status() === DerogationStatus::Active
-                && $derogation->ingredient_fingerprint === $currentFingerprint
+        return $derogations->first(fn (Derogation $derogation): bool => $derogation->status() === DerogationStatus::Active
+                && $derogation->matchesIngredient($ingredient)
                 && match ($derogation->scope) {
                     DerogationScope::AllUses => true,
-                    DerogationScope::Version => $derogation->formula_version_id === $line->formula_version_id,
-                    DerogationScope::Line => $derogation->formula_line_id === $line->getKey(),
+                    DerogationScope::Version => $derogation->formula_version_id === $line->formula_version_id
+                        && $this->isWithinLimit($derogation, self::ingredientPercentage($line->formula_version_id, $ingredient->getKey())),
+                    DerogationScope::Line => $derogation->formula_line_id === $line->getKey()
+                        && $this->isWithinLimit($derogation, (float) $line->percentage),
                     DerogationScope::Product => $product !== null && $derogation->product_id === $product->getKey(),
                 });
+    }
+
+    /**
+     * Total share of one laboratory ingredient in a version.
+     */
+    public static function ingredientPercentage(int $versionId, int $ingredientId): float
+    {
+        return (float) FormulaLine::query()
+            ->where('formula_version_id', $versionId)
+            ->where('lab_ingredient_id', $ingredientId)
+            ->sum('percentage');
+    }
+
+    /**
+     * Line and version derogations cover the amount the committee saw, or less.
+     */
+    private function isWithinLimit(Derogation $derogation, float $percentage): bool
+    {
+        return $derogation->max_percentage !== null
+            && round($percentage, 4) <= round((float) $derogation->max_percentage, 4);
     }
 }

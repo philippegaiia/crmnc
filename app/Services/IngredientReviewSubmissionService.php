@@ -85,6 +85,34 @@ class IngredientReviewSubmissionService
             'components' => [],
         ];
 
+        return $this->hashFields($essentialFields, $documentIds);
+    }
+
+    /**
+     * Essential-field fingerprint of a frozen submission, comparable with fingerprintFor($ingredient, []).
+     *
+     * @param  array<string, mixed>  $snapshot
+     */
+    public function fingerprintForSnapshot(array $snapshot): string
+    {
+        return $this->hashFields([
+            'ingredient_ref_id' => $snapshot['ingredient_ref_id'] ?? null,
+            'supplier_id' => $snapshot['supplier_id'] ?? null,
+            'commercial_name' => $snapshot['commercial_name'] ?? null,
+            'supplier_reference' => $snapshot['supplier_reference'] ?? null,
+            'grade' => $snapshot['grade'] ?? null,
+            'organic_certification_status' => $snapshot['organic_certification_status'] ?? null,
+            'organic_content_percentage' => $snapshot['organic_content_percentage'] ?? null,
+            'components' => $snapshot['components'] ?? [],
+        ], []);
+    }
+
+    /**
+     * @param  array<string, mixed>  $essentialFields
+     * @param  list<int>  $documentIds
+     */
+    private function hashFields(array $essentialFields, array $documentIds): string
+    {
         return hash('sha256', json_encode(
             [$essentialFields, $documentIds],
             JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,

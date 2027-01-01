@@ -153,6 +153,15 @@ class LabIngredient extends Model
             Derogation::guardTargetDeletion('lab_ingredient_id', $ingredient->getKey());
         });
 
+        static::updating(function (LabIngredient $ingredient): void {
+            if ($ingredient->isDirty('company_id')
+                && ($ingredient->reviews()->exists() || $ingredient->derogations()->exists() || $ingredient->formulaLines()->exists())) {
+                throw ValidationException::withMessages([
+                    'data.company_id' => 'Cet ingrédient est déjà utilisé ou examiné : il ne peut pas changer de société.',
+                ]);
+            }
+        });
+
         static::saving(function (LabIngredient $ingredient): void {
             if ($ingredient->exists
                 && $ingredient->isDirty([

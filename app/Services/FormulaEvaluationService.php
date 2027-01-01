@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\EvaluationCheckResult;
 use App\Enums\EvaluationStatus;
 use App\Enums\FormulaVersionStatus;
+use App\Models\EvaluationCheck;
 use App\Models\FormulaEvaluation;
 use App\Models\FormulaVersion;
 use App\Models\User;
@@ -85,7 +86,9 @@ class FormulaEvaluationService
     }
 
     /**
-     * @param  array<int, array{result?: mixed, comment?: string|null}>  $answers  Keyed by check ID.
+     * Give `seen` (EvaluationCheck::answerHash() when the form opened) to protect answers saved by someone else since.
+     *
+     * @param  array<int, array{result?: mixed, comment?: string|null, seen?: string|null}>  $answers  Keyed by check ID.
      */
     public function answerChecks(FormulaEvaluation $evaluation, User $actor, array $answers): FormulaEvaluation
     {
@@ -113,8 +116,17 @@ class FormulaEvaluationService
 
                 $comment = trim((string) ($answer['comment'] ?? '')) ?: null;
 
-                if ($check->result === $result && $check->comment === $comment) {
+                $seen = $answer['seen'] ?? null;
+                $newHash = EvaluationCheck::hashAnswer($result, $comment);
+
+                if ($newHash === $check->answerHash() || $newHash === $seen) {
                     continue;
+                }
+
+                if ($seen !== null && $seen !== $check->answerHash()) {
+                    throw ValidationException::withMessages([
+                        'evaluation' => "Quelqu'un vient de modifier le critère « {$check->criterion} ». Rouvrez la grille pour voir sa réponse.",
+                    ]);
                 }
 
                 $check->update([

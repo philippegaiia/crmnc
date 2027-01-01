@@ -60,6 +60,10 @@ An admin-only « Paramètres » page in `/admin`, group Administration.
 
 Deadline: `due_at = complete_at + sla_days + total_paused_seconds`. While paused, the remaining time is `due_at - paused_at`.
 
+## Versions submitted before this slice
+
+A migration opens an evaluation for each, at the matching stage. Files under study get a fresh deadline. Past decisions are kept with no name or date, because the application never recorded them.
+
 ## Derogations
 
 - Granted by an admin or evaluator from the ingredient review screen. It never touches the review.
@@ -68,6 +72,9 @@ Deadline: `due_at = complete_at + sla_days + total_paused_seconds`. While paused
 - A granted derogation can't be edited or deleted. It can be lifted once, with a reason.
 - **It covers the ingredient as it was when granted.** If the supplier, grade or another essential field changes, it stops covering. Otherwise a member could swap the material behind an all-uses derogation. Added documents don't matter.
 - Draft lines, versions and products with a derogation can't be deleted.
+- **Line and version derogations cover the agreed amount, or less.** The line's percentage, or the ingredient's total in the version, is stored when granted (`max_percentage`). If the member raises it, the derogation stops covering. *(Added after the independent review.)*
+- It can only be granted while the review on screen still describes the ingredient. If the member has changed it since, they must submit it again. *(Added after the independent review.)*
+- An ingredient with reviews, derogations or formula lines can't move to another company.
 
 ## Screens
 

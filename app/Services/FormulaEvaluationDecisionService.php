@@ -81,7 +81,7 @@ class FormulaEvaluationDecisionService
     public function acceptanceBlockers(FormulaEvaluation $evaluation): array
     {
         $version = FormulaVersion::query()
-            ->with(['lines.ingredient', 'lines.labIngredient.latestReview', 'lines.labIngredient.documents'])
+            ->with(['lines.ingredient', 'lines.labIngredient.latestReview', 'lines.labIngredient.documents', 'lines.labIngredient.derogations'])
             ->whereKey($evaluation->formula_version_id)
             ->firstOrFail();
         $newerVersionAccepted = FormulaVersion::query()

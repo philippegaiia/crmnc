@@ -20,6 +20,8 @@ class EditFormulaVersion extends EditRecord
 {
     protected static string $resource = FormulaVersionResource::class;
 
+    protected ?bool $hasDatabaseTransactions = true;
+
     protected function getHeaderActions(): array
     {
         return [

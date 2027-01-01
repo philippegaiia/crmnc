@@ -44,7 +44,7 @@ class UserPolicy
      */
     public function delete(User $user, User $model): bool
     {
-        return $this->viewAny($user);
+        return $this->viewAny($user) && ! $model->hasRecordedActions();
     }
 
     /**

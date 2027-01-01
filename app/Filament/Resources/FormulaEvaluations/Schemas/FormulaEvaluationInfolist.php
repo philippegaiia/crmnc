@@ -53,8 +53,8 @@ class FormulaEvaluationInfolist
                     ->visible(fn (FormulaEvaluation $record): bool => $record->decision !== null)
                     ->schema([
                         TextEntry::make('decision')->label('Décision')->badge(),
-                        TextEntry::make('decided_at')->label('Décidée le')->dateTime('d/m/Y H:i'),
-                        TextEntry::make('decidedBy.name')->label('Par'),
+                        TextEntry::make('decided_at')->label('Décidée le')->dateTime('d/m/Y H:i')->placeholder('Date inconnue'),
+                        TextEntry::make('decidedBy.name')->label('Par')->placeholder('Inconnu'),
                         TextEntry::make('summary')->label('Synthèse')->placeholder('-')->columnSpanFull(),
                     ])
                     ->columns(3)
@@ -74,7 +74,7 @@ class FormulaEvaluationInfolist
                         RepeatableEntry::make('composition')
                             ->hiddenLabel()
                             ->state(fn (FormulaEvaluation $record): array => $record->formulaVersion->lines()
-                                ->with(['ingredient', 'labIngredient.latestReview', 'labIngredient.documents', 'labIngredient.supplier'])
+                                ->with(['ingredient', 'labIngredient.latestReview', 'labIngredient.documents', 'labIngredient.derogations'])
                                 ->get()
                                 ->all())
                             ->table([
@@ -82,6 +82,7 @@ class FormulaEvaluationInfolist
                                 TableColumn::make('Ingrédient du laboratoire'),
                                 TableColumn::make('%'),
                                 TableColumn::make('Couverture'),
+                                TableColumn::make('Motif et conditions'),
                             ])
                             ->schema([
                                 TextEntry::make('ingredient.display_name'),
@@ -92,6 +93,9 @@ class FormulaEvaluationInfolist
                                     ->state(fn (FormulaLine $record): string => self::coverage($record))
                                     ->badge()
                                     ->color(fn (FormulaLine $record): string => app(FormulaReadinessService::class)->isIngredientCovered($record) ? 'success' : 'danger'),
+                                TextEntry::make('derogation_terms')
+                                    ->state(fn (FormulaLine $record): ?string => self::derogationTerms($record))
+                                    ->placeholder('-'),
                             ]),
                     ])
                     ->columnSpanFull(),
@@ -114,7 +118,7 @@ class FormulaEvaluationInfolist
                             ]),
                     ])
                     ->columnSpanFull(),
-                Section::make('Versions précédentes')
+                Section::make('Autres versions de cette formule')
                     ->schema([
                         RepeatableEntry::make('previous_evaluations')
                             ->hiddenLabel()
@@ -150,6 +154,20 @@ class FormulaEvaluationInfolist
         return $derogation === null
             ? app(FormulaReadinessService::class)->lineIssue($line)['message'] ?? 'Non couvert'
             : 'Dérogation : '.$derogation->scope->getLabel();
+    }
+
+    /**
+     * What the committee agreed to, when the line relies on a derogation rather than an approval.
+     */
+    private static function derogationTerms(FormulaLine $line): ?string
+    {
+        if ($line->labIngredient === null || app(LabIngredientStatusService::class)->hasValidApproval($line->labIngredient)) {
+            return null;
+        }
+
+        $derogation = app(DerogationCoverageService::class)->coveringDerogation($line);
+
+        return $derogation === null ? null : implode(' — ', array_filter([$derogation->reason, $derogation->conditions]));
     }
 
     private static function remaining(FormulaEvaluation $evaluation): ?string

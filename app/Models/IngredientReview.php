@@ -16,6 +16,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * @property IngredientReviewStatus $status
+ * @property array<string, mixed> $submission_snapshot
  * @property IngredientReviewDecision|null $decision
  * @property Carbon|null $valid_until
  * @property list<int>|null $submitted_document_ids

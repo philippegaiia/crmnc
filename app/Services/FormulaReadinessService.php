@@ -41,6 +41,7 @@ class FormulaReadinessService
             'lines.ingredient',
             'lines.labIngredient.latestReview',
             'lines.labIngredient.documents',
+            'lines.labIngredient.derogations',
         ]);
 
         /** @var Collection<int, FormulaLine> $lines */

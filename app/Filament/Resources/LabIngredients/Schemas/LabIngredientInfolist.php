@@ -118,10 +118,12 @@ class LabIngredientInfolist
                                 TextEntry::make('derived_status')
                                     ->label('Statut')
                                     ->badge()
-                                    ->state(fn (Derogation $record): DerogationStatus => $record->status()),
+                                    ->state(fn (Derogation $record): DerogationStatus => $record->status())
+                                    ->hint(fn (Derogation $record): ?string => $record->ineffectiveReason()),
                                 TextEntry::make('target')
                                     ->label('Concerne')
                                     ->state(fn (Derogation $record): string => $record->targetLabel()),
+                                TextEntry::make('effective_from')->label('À partir du')->date('d/m/Y'),
                                 TextEntry::make('expires_at')
                                     ->label("Jusqu'au")
                                     ->date('d/m/Y')

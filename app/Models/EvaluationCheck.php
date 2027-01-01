@@ -14,6 +14,7 @@ use Illuminate\Validation\ValidationException;
  * @property string $criterion
  * @property bool $is_required
  * @property EvaluationCheckResult|null $result
+ * @property string|null $comment
  */
 #[Fillable([
     'formula_evaluation_id',
@@ -44,6 +45,16 @@ class EvaluationCheck extends Model
     public function evidenceDocument(): BelongsTo
     {
         return $this->belongsTo(Document::class, 'evidence_document_id');
+    }
+
+    public function answerHash(): string
+    {
+        return self::hashAnswer($this->result, $this->comment);
+    }
+
+    public static function hashAnswer(?EvaluationCheckResult $result, ?string $comment): string
+    {
+        return hash('sha256', $result?->value.'|'.$comment);
     }
 
     protected function casts(): array

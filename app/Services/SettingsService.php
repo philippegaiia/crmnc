@@ -60,9 +60,13 @@ class SettingsService
             throw new AuthorizationException;
         }
 
+        if (is_string($values['total_tolerance'] ?? null)) {
+            $values['total_tolerance'] = str_replace(',', '.', $values['total_tolerance']);
+        }
+
         $validated = Validator::make($values, [
             'sla_days' => ['required', 'integer', 'min:1', 'max:365'],
-            'total_tolerance' => ['required', 'numeric', 'min:0', 'max:1'],
+            'total_tolerance' => ['required', 'numeric', 'decimal:0,4', 'min:0', 'max:1'],
             'criteria' => ['required', 'array', 'min:1'],
             'criteria.*.label' => ['required', 'string', 'max:255', 'distinct'],
             'criteria.*.is_required' => ['required', 'boolean'],

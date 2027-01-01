@@ -26,7 +26,8 @@ class DerogationsTable
                 TextColumn::make('derived_status')
                     ->label('Statut')
                     ->badge()
-                    ->state(fn (Derogation $record): DerogationStatus => $record->status()),
+                    ->state(fn (Derogation $record): DerogationStatus => $record->status())
+                    ->description(fn (Derogation $record): ?string => $record->ineffectiveReason()),
                 TextColumn::make('effective_from')->label('À partir du')->date('d/m/Y')->sortable(),
                 TextColumn::make('expires_at')->label("Jusqu'au")->date('d/m/Y')->placeholder('Permanente')->sortable(),
             ])

@@ -13,6 +13,7 @@ use App\Services\FormulaEvaluationDecisionService;
 use App\Services\FormulaEvaluationService;
 use App\Services\FormulaEvaluationSlaService;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Resources\Pages\ViewRecord;
@@ -60,6 +61,7 @@ class ViewFormulaEvaluation extends ViewRecord
                     ->mapWithKeys(fn (EvaluationCheck $check): array => ["check_{$check->getKey()}" => [
                         'result' => $check->result?->value,
                         'comment' => $check->comment,
+                        'seen' => $check->answerHash(),
                     ]])
                     ->all())
                 ->schema(fn (): array => $this->evaluation()->checks()->get()
@@ -67,6 +69,7 @@ class ViewFormulaEvaluation extends ViewRecord
                         ->description($check->is_required ? null : 'Facultatif')
                         ->statePath("check_{$check->getKey()}")
                         ->schema([
+                            Hidden::make('seen'),
                             Select::make('result')->label('Résultat')->options(EvaluationCheckResult::class)->placeholder('Sans réponse'),
                             Textarea::make('comment')->label('Commentaire')->rows(2)->maxLength(5000),
                         ])
@@ -110,7 +113,7 @@ class ViewFormulaEvaluation extends ViewRecord
                 ->color('success')
                 ->visible(fn (): bool => $this->canActFrom(EvaluationStatus::UnderStudy))
                 ->modalDescription('Cette décision est définitive. Une version déjà acceptée de cette formule sera marquée comme remplacée.')
-                ->schema([self::textField('summary', 'Synthèse (facultative)', required: false)])
+                ->schema([self::textField('summary', 'Synthèse (facultative)', "L'adhérent verra ce message.", required: false)])
                 ->action(fn (array $data, Action $action, FormulaEvaluationDecisionService $decisions) => $this->runServiceAction(
                     $action,
                     fn (User $user): FormulaEvaluation => $decisions->accept($this->evaluation(), $user, $data['summary'] ?? null),

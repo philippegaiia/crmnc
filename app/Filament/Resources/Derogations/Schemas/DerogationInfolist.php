@@ -4,7 +4,6 @@ namespace App\Filament\Resources\Derogations\Schemas;
 
 use App\Enums\DerogationStatus;
 use App\Models\Derogation;
-use App\Services\IngredientReviewSubmissionService;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -24,9 +23,7 @@ class DerogationInfolist
                             ->label('Statut')
                             ->badge()
                             ->state(fn (Derogation $record): DerogationStatus => $record->status())
-                            ->hint(fn (Derogation $record): ?string => self::ingredientChanged($record)
-                                ? "Sans effet : l'ingrédient a changé depuis"
-                                : null)
+                            ->hint(fn (Derogation $record): ?string => $record->ineffectiveReason())
                             ->hintColor('danger'),
                         TextEntry::make('scope')->label('Portée')->badge(),
                         TextEntry::make('target')->label('Concerne')->state(fn (Derogation $record): string => $record->targetLabel()),
@@ -49,14 +46,5 @@ class DerogationInfolist
                     ->columns(2)
                     ->columnSpanFull(),
             ]);
-    }
-
-    private static function ingredientChanged(Derogation $derogation): bool
-    {
-        $ingredient = $derogation->labIngredient;
-
-        return $ingredient !== null
-            && $derogation->status() === DerogationStatus::Active
-            && app(IngredientReviewSubmissionService::class)->fingerprintFor($ingredient, []) !== $derogation->ingredient_fingerprint;
     }
 }

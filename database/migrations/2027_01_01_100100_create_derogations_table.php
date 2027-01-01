@@ -15,6 +15,7 @@ return new class extends Migration
             $table->foreignId('formula_version_id')->nullable()->constrained()->restrictOnDelete();
             $table->foreignId('formula_line_id')->nullable()->constrained()->restrictOnDelete();
             $table->foreignId('product_id')->nullable()->constrained()->restrictOnDelete();
+            $table->decimal('max_percentage', 8, 4)->nullable();
             $table->text('reason');
             $table->text('conditions')->nullable();
             $table->char('ingredient_fingerprint', 64);

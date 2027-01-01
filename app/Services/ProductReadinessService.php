@@ -31,6 +31,7 @@ class ProductReadinessService
             'currentFormulaVersion.formula',
             'currentFormulaVersion.lines.labIngredient.latestReview',
             'currentFormulaVersion.lines.labIngredient.documents',
+            'currentFormulaVersion.lines.labIngredient.derogations',
         ]);
 
         $version = $product->current_formula_version_id === null

@@ -60,7 +60,7 @@ class DerogationForm
                 ->visible(fn (Get $get): bool => self::isScope($get, DerogationScope::Product))
                 ->searchable()
                 ->required(),
-            Textarea::make('reason')->label('Motif')->required()->maxLength(5000)->rows(3),
+            Textarea::make('reason')->label('Motif')->helperText("L'adhérent verra le motif et les conditions.")->required()->maxLength(5000)->rows(3),
             Textarea::make('conditions')->label('Conditions')->maxLength(5000)->rows(2),
             DatePicker::make('effective_from')->label('À partir du')->default(today()->toDateString())->minDate(today())->required(),
             Toggle::make('is_permanent')->label('Permanente')->live(),

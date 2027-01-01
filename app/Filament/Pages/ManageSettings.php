@@ -63,10 +63,11 @@ class ManageSettings extends Page
                         TextInput::make('total_tolerance')
                             ->label('Tolérance sur le total à 100 %')
                             ->helperText('Écart accepté, en points de pourcentage. Avec 0,01, un total de 99,99 % est accepté.')
-                            ->numeric()
+                            ->mutateStateForValidationUsing(fn (mixed $state): mixed => is_string($state) ? str_replace(',', '.', $state) : $state)
+                            ->inputMode('decimal')
+                            ->rules(['numeric', 'decimal:0,4'])
                             ->minValue(0)
                             ->maxValue(1)
-                            ->step(0.0001)
                             ->suffix('points')
                             ->required(),
                     ]),

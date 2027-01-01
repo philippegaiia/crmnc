@@ -26,8 +26,9 @@ class DerogationService
 
     /**
      * @param  array<string, mixed>  $data
+     * @param  string|null  $expectedFingerprint  Fingerprint of the ingredient as shown to the grantor; the grant is refused if it changed.
      */
-    public function grant(LabIngredient $ingredient, User $grantor, array $data): Derogation
+    public function grant(LabIngredient $ingredient, User $grantor, array $data, ?string $expectedFingerprint = null): Derogation
     {
         Gate::forUser($grantor)->authorize('grant', Derogation::class);
 
@@ -49,13 +50,24 @@ class DerogationService
             : DerogationScope::from($validated['scope']);
         $freshIngredient = LabIngredient::query()->whereKey($ingredient->getKey())->firstOrFail();
 
+        $fingerprint = $this->submissionService->fingerprintFor($freshIngredient, []);
+
+        if ($expectedFingerprint !== null && $expectedFingerprint !== $fingerprint) {
+            throw ValidationException::withMessages([
+                'derogation' => "L'ingrédient a changé depuis cette soumission. Demandez à l'adhérent de le soumettre de nouveau.",
+            ]);
+        }
+
+        $target = $this->target($scope, $validated, $freshIngredient);
+
         return Derogation::query()->create([
             'lab_ingredient_id' => $freshIngredient->getKey(),
             'scope' => $scope,
-            ...$this->target($scope, $validated, $freshIngredient),
+            ...$target,
+            'max_percentage' => $this->agreedPercentage($scope, $target, $freshIngredient),
             'reason' => $validated['reason'],
             'conditions' => $validated['conditions'] ?? null,
-            'ingredient_fingerprint' => $this->submissionService->fingerprintFor($freshIngredient, []),
+            'ingredient_fingerprint' => $fingerprint,
             'granted_by' => $grantor->getKey(),
             'granted_at' => now(),
             'effective_from' => $validated['effective_from'],
@@ -86,6 +98,28 @@ class DerogationService
         }
 
         return $derogation->refresh();
+    }
+
+    /**
+     * Share of the ingredient the committee agrees to: the line's, or its total in the version.
+     *
+     * @param  array<string, int>  $target
+     */
+    private function agreedPercentage(DerogationScope $scope, array $target, LabIngredient $ingredient): ?float
+    {
+        $percentage = match ($scope) {
+            DerogationScope::Line => (float) FormulaLine::query()->whereKey($target['formula_line_id'])->value('percentage'),
+            DerogationScope::Version => DerogationCoverageService::ingredientPercentage($target['formula_version_id'], $ingredient->getKey()),
+            DerogationScope::AllUses, DerogationScope::Product => null,
+        };
+
+        if ($percentage !== null && $percentage <= 0) {
+            throw ValidationException::withMessages([
+                (string) $scope->targetColumn() => "L'adhérent doit d'abord indiquer le pourcentage de cet ingrédient.",
+            ]);
+        }
+
+        return $percentage;
     }
 
     /**

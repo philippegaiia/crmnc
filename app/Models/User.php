@@ -48,6 +48,19 @@ class User extends Authenticatable implements FilamentUser
         return $this->belongsTo(Company::class);
     }
 
+    /**
+     * Whether submissions or decisions carry this user's name; such a user is deactivated, never deleted.
+     */
+    public function hasRecordedActions(): bool
+    {
+        $id = $this->getKey();
+
+        return IngredientReview::query()->where('reviewer_id', $id)->orWhere('submitted_by', $id)->exists()
+            || Derogation::query()->where('granted_by', $id)->orWhere('lifted_by', $id)->exists()
+            || FormulaEvaluation::query()->where('evaluator_id', $id)->orWhere('decided_by', $id)->exists()
+            || EvaluationCheck::query()->where('evaluator_id', $id)->exists();
+    }
+
     public function canAccessPanel(Panel $panel): bool
     {
         if (! $this->is_active) {

@@ -11,6 +11,7 @@ use App\Models\IngredientReview;
 use App\Models\User;
 use App\Services\DerogationService;
 use App\Services\IngredientReviewDecisionService;
+use App\Services\IngredientReviewSubmissionService;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -113,7 +114,12 @@ class ViewIngredientReview extends ViewRecord
                 ->schema(fn (): array => DerogationForm::fields($this->review()->labIngredient))
                 ->action(fn (array $data, Action $action, DerogationService $derogations) => $this->runServiceAction(
                     $action,
-                    fn (User $user): Derogation => $derogations->grant($this->review()->labIngredient, $user, $data),
+                    fn (User $user): Derogation => $derogations->grant(
+                        $this->review()->labIngredient,
+                        $user,
+                        $data,
+                        app(IngredientReviewSubmissionService::class)->fingerprintForSnapshot($this->review()->submission_snapshot),
+                    ),
                     'Dérogation accordée',
                 )),
         ];

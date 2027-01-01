@@ -4,12 +4,14 @@ namespace App\Models;
 
 use App\Enums\DerogationScope;
 use App\Enums\DerogationStatus;
+use App\Services\IngredientReviewSubmissionService;
 use Database\Factories\DerogationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Number;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -17,6 +19,7 @@ use Illuminate\Validation\ValidationException;
  *
  * @property DerogationScope $scope
  * @property bool $is_permanent
+ * @property string|null $max_percentage
  * @property Carbon $effective_from
  * @property Carbon|null $expires_at
  * @property Carbon|null $lifted_at
@@ -27,6 +30,7 @@ use Illuminate\Validation\ValidationException;
     'formula_version_id',
     'formula_line_id',
     'product_id',
+    'max_percentage',
     'reason',
     'conditions',
     'ingredient_fingerprint',
@@ -100,12 +104,34 @@ class Derogation extends Model
         $version = $this->formulaVersion ?? $this->formulaLine?->version;
         $versionLabel = $version === null ? '' : $version->formula->internal_code.' · v'.$version->version_number;
 
+        $limit = $this->max_percentage === null
+            ? ''
+            : ' (jusqu\'à '.Number::format((float) $this->max_percentage, maxPrecision: 4, locale: 'fr').' %)';
+
         return match ($this->scope) {
             DerogationScope::AllUses => 'Tous les usages',
-            DerogationScope::Version => $versionLabel,
-            DerogationScope::Line => $versionLabel.' · ligne '.($this->formulaLine->position ?? '-'),
+            DerogationScope::Version => $versionLabel.$limit,
+            DerogationScope::Line => $versionLabel.' · ligne '.($this->formulaLine->position ?? '-').$limit,
             DerogationScope::Product => (string) $this->product?->name,
         };
+    }
+
+    /**
+     * Whether the ingredient still is the one the derogation was granted for.
+     */
+    public function matchesIngredient(LabIngredient $ingredient): bool
+    {
+        return app(IngredientReviewSubmissionService::class)->fingerprintFor($ingredient, []) === $this->ingredient_fingerprint;
+    }
+
+    /**
+     * Warning shown next to the status when an active derogation no longer covers anything.
+     */
+    public function ineffectiveReason(): ?string
+    {
+        return $this->status() === DerogationStatus::Active && $this->labIngredient !== null && ! $this->matchesIngredient($this->labIngredient)
+            ? "Sans effet : l'ingrédient a changé depuis"
+            : null;
     }
 
     public static function existsFor(string $column, mixed $id): bool
