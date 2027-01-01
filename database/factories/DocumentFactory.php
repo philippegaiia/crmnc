@@ -7,6 +7,7 @@ use App\Enums\DocumentControlStatus;
 use App\Enums\DocumentType;
 use App\Models\Document;
 use App\Models\LabIngredient;
+use App\Services\ParisCalendar;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Storage;
 
@@ -29,7 +30,7 @@ class DocumentFactory extends Factory
             'file_path' => 'documents/'.fake()->uuid().'.pdf',
             'original_name' => fake()->word().'.pdf',
             'version' => 1,
-            'received_date' => today(),
+            'received_date' => ParisCalendar::today(),
             'control_status' => DocumentControlStatus::Received,
             'access_level' => DocumentAccessLevel::Adherent,
         ];

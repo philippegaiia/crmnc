@@ -226,6 +226,6 @@ it('writes dates the French way', function () {
     ($this->actAs)($this->adherent, 'portal');
 
     livewire(ViewLabIngredient::class, ['record' => $ingredient->getRouteKey()])
-        ->assertSee('05/01/2027 09:30')
+        ->assertSee('05/01/2027 10:30')
         ->assertDontSee('janv.');
 });

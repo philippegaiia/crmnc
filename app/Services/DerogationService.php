@@ -37,12 +37,14 @@ class DerogationService
             'scope' => ['required', Rule::enum(DerogationScope::class)],
             'reason' => ['required', 'string', 'max:5000'],
             'conditions' => ['nullable', 'string', 'max:5000'],
-            'effective_from' => ['required', 'date', 'after_or_equal:today'],
+            'effective_from' => ['required', 'date', 'after_or_equal:'.ParisCalendar::today()->toDateString()],
             'is_permanent' => ['boolean'],
             'expires_at' => $isPermanent ? ['prohibited'] : ['required', 'date', 'after_or_equal:effective_from'],
             'formula_version_id' => ['nullable', 'integer'],
             'formula_line_id' => ['nullable', 'integer'],
             'product_id' => ['nullable', 'integer'],
+        ], [
+            'effective_from.after_or_equal' => "La dérogation ne peut pas commencer avant aujourd'hui.",
         ])->validate();
 
         $scope = $validated['scope'] instanceof DerogationScope

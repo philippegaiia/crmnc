@@ -2,8 +2,10 @@
 
 namespace App\Providers;
 
+use App\Services\ParisCalendar;
 use Carbon\CarbonImmutable;
 use Filament\Schemas\Schema;
+use Filament\Support\Facades\FilamentTimezone;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +29,8 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureFrenchDateFormats();
+
+        FilamentTimezone::set(ParisCalendar::timezone());
     }
 
     /**

@@ -69,6 +69,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Display Timezone
+    |--------------------------------------------------------------------------
+    |
+    | Times are stored in the timezone above (keep it at UTC), then shown in
+    | this one. It also decides when a day starts for business rules. See
+    | App\Services\ParisCalendar.
+    |
+    */
+
+    'display_timezone' => 'Europe/Paris',
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------
     |

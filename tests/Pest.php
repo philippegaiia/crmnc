@@ -19,6 +19,9 @@ pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
     ->beforeEach(function (): void {
         Storage::fake('local');
+
+        // Midday, so today() in a test is the same day in UTC and in Paris.
+        $this->travelTo(today()->setHour(12));
     })
     ->in('Feature');
 

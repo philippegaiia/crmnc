@@ -10,6 +10,7 @@ use App\Models\IngredientRef;
 use App\Models\LabIngredient;
 use App\Models\User;
 use App\Services\CompanyAccessService;
+use App\Services\ParisCalendar;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DatePicker;
@@ -159,7 +160,7 @@ class LabIngredientForm
             DatePicker::make('received_date')
                 ->label('Reçu / émis le')
                 ->disabled(fn (mixed $record, mixed $livewire): bool => self::isReviewedDocument($record, $livewire))
-                ->default(today())
+                ->default(ParisCalendar::today())
                 ->required(),
             TextInput::make('issuer')
                 ->label('Émetteur')

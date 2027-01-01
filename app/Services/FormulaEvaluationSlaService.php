@@ -44,7 +44,9 @@ class FormulaEvaluationSlaService
                 return [
                     'paused_at' => null,
                     'total_paused_seconds' => $totalPausedSeconds,
-                    'due_at' => $fresh->complete_at?->addDays((int) $fresh->sla_days)->addSeconds($totalPausedSeconds),
+                    'due_at' => $fresh->complete_at === null
+                        ? null
+                        : ParisCalendar::addDays($fresh->complete_at, (int) $fresh->sla_days)->addSeconds($totalPausedSeconds),
                     'status_comment' => null,
                 ];
             },

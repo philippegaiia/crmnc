@@ -59,7 +59,7 @@ class LabIngredientStatusService
             return LabIngredientStatus::NotSubmitted;
         }
 
-        if ($review->valid_until !== null && $review->valid_until->lessThan(today())) {
+        if ($review->valid_until !== null && $review->valid_until->lessThan(ParisCalendar::today())) {
             return LabIngredientStatus::Expired;
         }
 

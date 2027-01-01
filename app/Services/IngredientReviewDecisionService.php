@@ -52,7 +52,7 @@ class IngredientReviewDecisionService
     {
         Gate::forUser($reviewer)->authorize('decide', $review);
 
-        if ($validUntil !== null && $validUntil->copy()->startOfDay()->lessThan(today())) {
+        if ($validUntil !== null && $validUntil->copy()->startOfDay()->lessThan(ParisCalendar::today())) {
             throw ValidationException::withMessages([
                 'valid_until' => "La date de validité ne peut pas être antérieure à aujourd'hui.",
             ]);

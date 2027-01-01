@@ -78,7 +78,7 @@ class FormulaEvaluationService
                 return [
                     'complete_at' => now(),
                     'sla_days' => $slaDays,
-                    'due_at' => now()->addDays($slaDays),
+                    'due_at' => ParisCalendar::addDays(now(), $slaDays),
                     'status_comment' => null,
                 ];
             },

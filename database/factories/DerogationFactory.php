@@ -7,6 +7,7 @@ use App\Models\Derogation;
 use App\Models\LabIngredient;
 use App\Models\User;
 use App\Services\IngredientReviewSubmissionService;
+use App\Services\ParisCalendar;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -29,9 +30,9 @@ class DerogationFactory extends Factory
             ),
             'granted_by' => User::factory()->evaluateur(),
             'granted_at' => now(),
-            'effective_from' => today(),
+            'effective_from' => ParisCalendar::today(),
             'is_permanent' => false,
-            'expires_at' => today()->addMonths(3),
+            'expires_at' => ParisCalendar::today()->addMonths(3),
         ];
     }
 }

@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\DerogationService;
 use App\Services\IngredientReviewDecisionService;
 use App\Services\IngredientReviewSubmissionService;
+use App\Services\ParisCalendar;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -59,7 +60,7 @@ class ViewIngredientReview extends ViewRecord
                         ->label('Valable jusqu\'au')
                         ->helperText('Proposée à partir de la première échéance des documents examinés ; laisser vide pour une approbation sans échéance.')
                         ->default(fn (): ?string => $this->proposedValidUntil())
-                        ->minDate(today()),
+                        ->minDate(ParisCalendar::today()),
                     Textarea::make('comment')
                         ->label('Commentaire (facultatif)')
                         ->maxLength(5000)
@@ -153,7 +154,7 @@ class ViewIngredientReview extends ViewRecord
     {
         $expiry = $this->review()->earliestReviewedDocumentExpiry();
 
-        return $expiry !== null && $expiry->greaterThanOrEqualTo(today()) ? $expiry->toDateString() : null;
+        return $expiry !== null && $expiry->greaterThanOrEqualTo(ParisCalendar::today()) ? $expiry->toDateString() : null;
     }
 
     private function canDecide(): bool

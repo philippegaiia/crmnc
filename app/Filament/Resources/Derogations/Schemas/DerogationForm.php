@@ -7,6 +7,7 @@ use App\Models\FormulaLine;
 use App\Models\FormulaVersion;
 use App\Models\LabIngredient;
 use App\Models\Product;
+use App\Services\ParisCalendar;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -62,7 +63,7 @@ class DerogationForm
                 ->required(),
             Textarea::make('reason')->label('Motif')->helperText("L'adhérent verra le motif et les conditions.")->required()->maxLength(5000)->rows(3),
             Textarea::make('conditions')->label('Conditions')->maxLength(5000)->rows(2),
-            DatePicker::make('effective_from')->label('À partir du')->default(today()->toDateString())->minDate(today())->required(),
+            DatePicker::make('effective_from')->label('À partir du')->default(ParisCalendar::today()->toDateString())->minDate(ParisCalendar::today())->required(),
             Toggle::make('is_permanent')->label('Permanente')->live(),
             DatePicker::make('expires_at')
                 ->label("Jusqu'au")

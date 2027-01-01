@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\DerogationScope;
 use App\Enums\DerogationStatus;
 use App\Services\IngredientReviewSubmissionService;
+use App\Services\ParisCalendar;
 use Database\Factories\DerogationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -90,8 +91,8 @@ class Derogation extends Model
     {
         return match (true) {
             $this->lifted_at !== null => DerogationStatus::Lifted,
-            $this->effective_from->greaterThan(today()) => DerogationStatus::Upcoming,
-            ! $this->is_permanent && $this->expires_at?->lessThan(today()) === true => DerogationStatus::Expired,
+            $this->effective_from->greaterThan(ParisCalendar::today()) => DerogationStatus::Upcoming,
+            ! $this->is_permanent && $this->expires_at?->lessThan(ParisCalendar::today()) === true => DerogationStatus::Expired,
             default => DerogationStatus::Active,
         };
     }
