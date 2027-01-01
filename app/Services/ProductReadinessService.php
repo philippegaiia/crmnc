@@ -2,14 +2,15 @@
 
 namespace App\Services;
 
+use App\Enums\FormulaVersionStatus;
 use App\Models\FormulaLine;
+use App\Models\FormulaVersion;
 use App\Models\Product;
 use Illuminate\Support\Collection;
 
 class ProductReadinessService
 {
     public function __construct(
-        private readonly LabIngredientStatusService $statusService,
         private readonly FormulaReadinessService $formulaReadiness,
     ) {}
 
@@ -18,6 +19,7 @@ class ProductReadinessService
      *     stage: string,
      *     stage_label: string,
      *     is_ready: bool,
+     *     is_eligible: bool,
      *     blocking_count: int,
      *     checks: list<array{key: string, label: string, passed: bool, detail: string}>
      * }
@@ -38,8 +40,7 @@ class ProductReadinessService
         $missingAssignments = $lines->whereNull('lab_ingredient_id')->count();
         $assignedLines = $lines->whereNotNull('lab_ingredient_id');
         $invalidApprovalCount = $assignedLines
-            ->filter(fn (FormulaLine $line): bool => $line->labIngredient === null
-                || ! $this->statusService->hasValidApproval($line->labIngredient))
+            ->reject(fn (FormulaLine $line): bool => $this->formulaReadiness->isIngredientCovered($line))
             ->count();
 
         $formulaChecks = $version === null
@@ -92,7 +93,7 @@ class ProductReadinessService
         $isReady = $blockingCount === 0;
 
         [$stage, $stageLabel] = match (true) {
-            $version?->isSubmitted() === true => ['submitted', 'Formule soumise'],
+            $version?->isSubmitted() === true => $this->submittedStage($version),
             $isReady => ['ready', 'Prêt à soumettre'],
             default => ['draft', 'Brouillon'],
         };
@@ -101,9 +102,35 @@ class ProductReadinessService
             'stage' => $stage,
             'stage_label' => $stageLabel,
             'is_ready' => $isReady,
+            'is_eligible' => $this->isTechnicallyEligible($product, $version),
             'blocking_count' => $blockingCount,
             'checks' => $checks,
         ];
+    }
+
+    /**
+     * Whether the product can be attested: its current version is accepted and every ingredient is still covered,
+     * counting derogations limited to this product (BUILD_SPEC §5).
+     */
+    private function isTechnicallyEligible(Product $product, ?FormulaVersion $version): bool
+    {
+        return $version !== null
+            && $version->workflow_status === FormulaVersionStatus::Accepte
+            && $version->lines->every(fn (FormulaLine $line): bool => $this->formulaReadiness->isIngredientCovered($line, $product));
+    }
+
+    /** @return array{string, string} */
+    private function submittedStage(FormulaVersion $version): array
+    {
+        return match ($version->workflow_status) {
+            FormulaVersionStatus::Incomplet => ['completeness', 'Dossier incomplet'],
+            FormulaVersionStatus::EnEtude => ['review', 'Formule en étude'],
+            FormulaVersionStatus::AttenteInfo => ['review', "En attente d'information"],
+            FormulaVersionStatus::Accepte => ['decision', 'Formule acceptée'],
+            FormulaVersionStatus::Refuse => ['decision', 'Formule refusée'],
+            FormulaVersionStatus::Remplace => ['decision', 'Version remplacée'],
+            FormulaVersionStatus::Soumis, FormulaVersionStatus::Brouillon => ['submitted', 'Formule soumise'],
+        };
     }
 
     /** @return array{key: string, label: string, passed: bool, detail: string} */
@@ -112,7 +139,6 @@ class ProductReadinessService
         return compact('key', 'label', 'passed', 'detail');
     }
 
-    /** @param Collection<int, FormulaLine> $lines */
     /**
      * @param  Collection<int, FormulaLine>  $lines
      * @param  Collection<string, array{key: string, label: string, passed: bool, detail: string}>  $formulaChecks
@@ -154,11 +180,11 @@ class ProductReadinessService
         }
 
         if ($invalidApprovalCount === 0) {
-            return 'Tous les ingrédients affectés disposent d’une approbation valide.';
+            return 'Tous les ingrédients affectés disposent d’une approbation valide ou d’une dérogation.';
         }
 
         return $invalidApprovalCount === 1
-            ? "1 ingrédient affecté n'a pas d'approbation valide."
-            : "{$invalidApprovalCount} ingrédients affectés n'ont pas d'approbation valide.";
+            ? "1 ingrédient affecté n'a ni approbation valide ni dérogation."
+            : "{$invalidApprovalCount} ingrédients affectés n'ont ni approbation valide ni dérogation.";
     }
 }

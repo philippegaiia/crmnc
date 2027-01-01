@@ -33,4 +33,19 @@ enum FormulaVersionStatus: string implements HasColor, HasLabel
             self::Refuse => 'danger', self::Remplace => 'gray',
         };
     }
+
+    /**
+     * Whether a submitted version may move from this status to the next one.
+     */
+    public function canTransitionTo(self $next): bool
+    {
+        return in_array($next, match ($this) {
+            self::Soumis => [self::Incomplet, self::EnEtude],
+            self::Incomplet => [self::EnEtude],
+            self::EnEtude => [self::AttenteInfo, self::Accepte, self::Refuse],
+            self::AttenteInfo => [self::EnEtude],
+            self::Accepte => [self::Remplace],
+            self::Brouillon, self::Refuse, self::Remplace => [],
+        }, true);
+    }
 }

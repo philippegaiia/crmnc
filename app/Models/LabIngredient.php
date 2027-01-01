@@ -67,6 +67,12 @@ class LabIngredient extends Model
         return $this->morphMany(Document::class, 'documentable');
     }
 
+    /** @return HasMany<Derogation, $this> */
+    public function derogations(): HasMany
+    {
+        return $this->hasMany(Derogation::class);
+    }
+
     /** @return HasMany<IngredientReview, $this> */
     public function reviews(): HasMany
     {

@@ -10,7 +10,8 @@
         ['key' => 'decision', 'label' => 'Décision'],
     ];
 
-    $currentStepIndex = $readiness['stage'] === 'ready' ? 1 : 0;
+    $currentStepIndex = (int) array_search($readiness['stage'], array_column($steps, 'key'), true);
+    $isWithCommittee = $currentStepIndex >= 2;
 @endphp
 
 <div class="product-cockpit">
@@ -230,6 +231,7 @@
         </div>
     </x-filament::section>
 
+    @unless ($isWithCommittee)
     <div class="product-cockpit__main">
         <x-filament::section
             heading="Avant de soumettre"
@@ -271,9 +273,15 @@
             </div>
         </x-filament::section>
     </div>
+    @endunless
 
     <x-filament::section heading="Vue d'ensemble" secondary>
         <div class="product-cockpit__metrics">
+            <div class="product-cockpit__metric">
+                <p class="product-cockpit__metric-label">Éligibilité à l'attestation</p>
+                <p class="product-cockpit__metric-value">{{ $readiness['is_eligible'] ? 'Éligible' : 'Non éligible' }}</p>
+            </div>
+
             <div class="product-cockpit__metric">
                 <p class="product-cockpit__metric-label">Formule actuelle</p>
                 <p class="product-cockpit__metric-value">

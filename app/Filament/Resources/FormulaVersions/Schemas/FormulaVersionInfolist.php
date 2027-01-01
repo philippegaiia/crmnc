@@ -29,6 +29,27 @@ class FormulaVersionInfolist
                     ])
                     ->columns(4)
                     ->columnSpanFull(),
+                Section::make('Évaluation')
+                    ->visible(fn (FormulaVersion $record): bool => $record->evaluation !== null)
+                    ->schema([
+                        TextEntry::make('evaluation.workflow_status')->label('Avancement')->badge(),
+                        TextEntry::make('evaluation.due_at')
+                            ->label('Échéance prévue')
+                            ->dateTime('d/m/Y')
+                            ->placeholder('Démarre quand le dossier est complet')
+                            ->hint(fn (FormulaVersion $record): ?string => $record->evaluation?->paused_at === null ? null : 'Délai suspendu'),
+                        TextEntry::make('evaluation.decision')->label('Décision')->badge()->placeholder('-'),
+                        TextEntry::make('evaluation.status_comment')
+                            ->label('Demande du comité')
+                            ->visible(fn (FormulaVersion $record): bool => filled($record->evaluation?->status_comment))
+                            ->columnSpanFull(),
+                        TextEntry::make('evaluation.summary')
+                            ->label('Synthèse du comité')
+                            ->visible(fn (FormulaVersion $record): bool => filled($record->evaluation?->summary))
+                            ->columnSpanFull(),
+                    ])
+                    ->columns(3)
+                    ->columnSpanFull(),
                 Section::make('Composition')
                     ->description(fn (FormulaVersion $record): ?string => $record->isSubmitted()
                         ? 'Composition figée à la soumission. Une correction passe par une nouvelle version.'

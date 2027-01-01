@@ -111,7 +111,7 @@ it('blocks readiness when an assigned laboratory ingredient has no valid approva
     expect($checks['ingredient_assignments']['passed'])->toBeTrue()
         ->and($checks['ingredient_approvals']['passed'])->toBeFalse()
         ->and($checks['ingredient_approvals']['detail'])
-        ->toBe("1 ingrédient affecté n'a pas d'approbation valide.");
+        ->toBe("1 ingrédient affecté n'a ni approbation valide ni dérogation.");
 });
 
 it('renders the product cockpit with precise unresolved formula lines', function () {

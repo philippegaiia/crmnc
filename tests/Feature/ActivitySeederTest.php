@@ -3,6 +3,7 @@
 use App\Enums\OrganicCertificationStatus;
 use App\Models\Company;
 use App\Models\Formula;
+use App\Models\FormulaEvaluation;
 use App\Models\FormulaLine;
 use App\Models\FormulaVersion;
 use App\Models\IngredientCategory;
@@ -25,6 +26,7 @@ it('seeds a repeatable cosmetics certification activity dataset', function () {
         ->and(LabIngredient::query()->count())->toBe(7)
         ->and(Formula::query()->count())->toBe(4)
         ->and(FormulaVersion::query()->count())->toBe(5)
+        ->and(FormulaEvaluation::query()->count())->toBe(4)
         ->and(FormulaLine::query()->count())->toBe(24)
         ->and(Product::query()->count())->toBe(4)
         ->and(User::query()->whereIn('email', [

@@ -3,9 +3,13 @@
 namespace App\Filament\Resources\IngredientReviews\Pages;
 
 use App\Enums\IngredientReviewStatus;
+use App\Filament\Concerns\RunsServiceActions;
+use App\Filament\Resources\Derogations\Schemas\DerogationForm;
 use App\Filament\Resources\IngredientReviews\IngredientReviewResource;
+use App\Models\Derogation;
 use App\Models\IngredientReview;
 use App\Models\User;
+use App\Services\DerogationService;
 use App\Services\IngredientReviewDecisionService;
 use Closure;
 use Filament\Actions\Action;
@@ -20,6 +24,8 @@ use Illuminate\Validation\ValidationException;
 
 class ViewIngredientReview extends ViewRecord
 {
+    use RunsServiceActions;
+
     protected static string $resource = IngredientReviewResource::class;
 
     /**
@@ -97,6 +103,18 @@ class ViewIngredientReview extends ViewRecord
                     $action,
                     fn (IngredientReviewDecisionService $decisions, User $reviewer): IngredientReview => $decisions->refuse($this->review(), $reviewer, (string) $data['comment']),
                     'Ingrédient refusé',
+                )),
+            Action::make('grantDerogation')
+                ->label('Accorder une dérogation')
+                ->icon('heroicon-o-shield-exclamation')
+                ->color('gray')
+                ->visible(fn (): bool => $this->userCan('grant', Derogation::class))
+                ->modalDescription("L'ingrédient reste non approuvé ; seul l'usage choisi est autorisé.")
+                ->schema(fn (): array => DerogationForm::fields($this->review()->labIngredient))
+                ->action(fn (array $data, Action $action, DerogationService $derogations) => $this->runServiceAction(
+                    $action,
+                    fn (User $user): Derogation => $derogations->grant($this->review()->labIngredient, $user, $data),
+                    'Dérogation accordée',
                 )),
         ];
     }

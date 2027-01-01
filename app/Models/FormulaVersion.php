@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\FormulaVersionStatus;
 use App\Enums\UserRole;
+use Carbon\CarbonInterface;
 use Database\Factories\FormulaVersionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -11,8 +12,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * @property FormulaVersionStatus $workflow_status
+ * @property CarbonInterface|null $submitted_at
+ */
 #[Fillable(['formula_id', 'version_number', 'workflow_status', 'submitted_at', 'version_note', 'created_by'])]
 class FormulaVersion extends Model
 {
@@ -37,6 +43,12 @@ class FormulaVersion extends Model
     public function lines(): HasMany
     {
         return $this->hasMany(FormulaLine::class)->orderBy('position');
+    }
+
+    /** @return HasOne<FormulaEvaluation, $this> */
+    public function evaluation(): HasOne
+    {
+        return $this->hasOne(FormulaEvaluation::class);
     }
 
     /** @return HasMany<Product, $this> */
@@ -86,6 +98,14 @@ class FormulaVersion extends Model
             if (array_diff(array_keys($version->getDirty()), ['workflow_status', 'updated_at']) !== []
                 && ($version->getRawOriginal('submitted_at') !== null || self::isSubmittedId($version->getKey()))) {
                 throw self::frozenException();
+            }
+
+            if ($version->isDirty('workflow_status')
+                && $version->getRawOriginal('submitted_at') !== null
+                && ! FormulaVersionStatus::from($version->getRawOriginal('workflow_status'))->canTransitionTo($version->workflow_status)) {
+                throw ValidationException::withMessages([
+                    'formula' => "Ce changement de statut n'est pas possible pour une version soumise.",
+                ]);
             }
         });
 

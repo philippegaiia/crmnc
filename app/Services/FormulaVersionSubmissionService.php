@@ -16,6 +16,7 @@ class FormulaVersionSubmissionService
 {
     public function __construct(
         private readonly FormulaReadinessService $readinessService,
+        private readonly FormulaEvaluationService $evaluations,
     ) {}
 
     public function submit(FormulaVersion $version, User $submitter): FormulaVersion
@@ -61,6 +62,8 @@ class FormulaVersionSubmissionService
             if ($updatedRows === 0) {
                 throw $this->alreadySubmitted();
             }
+
+            $this->evaluations->open($freshVersion);
 
             return $freshVersion->refresh();
         });

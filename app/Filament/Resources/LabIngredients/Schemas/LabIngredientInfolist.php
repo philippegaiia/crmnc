@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\LabIngredients\Schemas;
 
+use App\Enums\DerogationStatus;
 use App\Enums\LabIngredientStatus;
+use App\Models\Derogation;
 use App\Models\Document;
 use App\Models\LabIngredient;
 use App\Services\LabIngredientStatusService;
@@ -97,6 +99,35 @@ class LabIngredientInfolist
                                 TextEntry::make('control_status')
                                     ->label('Contrôle')
                                     ->badge(),
+                            ])
+                            ->columns(3),
+                    ])
+                    ->columnSpanFull(),
+                Section::make('Dérogations')
+                    ->description("Usages autorisés alors que l'ingrédient n'est pas approuvé.")
+                    ->visible(fn (LabIngredient $record): bool => $record->derogations()->exists())
+                    ->schema([
+                        RepeatableEntry::make('derogation_list')
+                            ->hiddenLabel()
+                            ->state(fn (LabIngredient $record): array => $record->derogations()
+                                ->with(['formulaVersion.formula', 'formulaLine.version.formula', 'product'])
+                                ->latest('id')
+                                ->get()
+                                ->all())
+                            ->schema([
+                                TextEntry::make('derived_status')
+                                    ->label('Statut')
+                                    ->badge()
+                                    ->state(fn (Derogation $record): DerogationStatus => $record->status()),
+                                TextEntry::make('target')
+                                    ->label('Concerne')
+                                    ->state(fn (Derogation $record): string => $record->targetLabel()),
+                                TextEntry::make('expires_at')
+                                    ->label("Jusqu'au")
+                                    ->date('d/m/Y')
+                                    ->placeholder('Permanente'),
+                                TextEntry::make('reason')->label('Motif')->columnSpanFull(),
+                                TextEntry::make('conditions')->label('Conditions')->placeholder('-')->columnSpanFull(),
                             ])
                             ->columns(3),
                     ])
