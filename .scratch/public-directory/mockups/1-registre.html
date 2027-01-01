@@ -1,0 +1,56 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Le registre, maquette 1</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Spectral:wght@400;500&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--forest:#3b5248;--ink:#1f2e28;--sage:#a7b69a;--mist:#edf1e8;--ochre:#865a00}
+*{box-sizing:border-box;margin:0}
+body{font:400 17px/1.5 'Work Sans',sans-serif;color:var(--ink);background:#fff}
+a{color:var(--forest);text-underline-offset:3px;text-decoration-thickness:1px}
+:focus-visible{outline:3px solid var(--sage);outline-offset:3px;border-radius:2px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 32px}
+.top{display:flex;align-items:center;gap:32px;padding-top:24px;padding-bottom:24px}
+.top .logo{flex:none;width:84px;height:84px}
+.site-nav{display:flex;flex-wrap:wrap;gap:6px 28px;margin-left:auto}
+.site-nav a{color:var(--ink);text-decoration:none;padding:6px 0;border-bottom:2px solid transparent}
+.site-nav a[aria-current]{border-color:var(--sage)} .site-nav a:hover{border-color:var(--forest)}
+.ask{background:var(--mist)} .ask .wrap{padding-top:72px;padding-bottom:72px}
+.ask label{display:block;font-size:19px;margin-bottom:10px}
+.ask input{width:100%;font:400 clamp(32px,5.6vw,68px)/1.15 Spectral,serif;letter-spacing:-.02em;color:var(--ink);background:none;border:0;border-bottom:3px solid var(--forest);padding:4px 0 12px;border-radius:0}
+.ask input:focus{outline:0;border-color:var(--ink);box-shadow:0 3px 0 var(--ink)} .ask input::placeholder{color:#7d8f82;opacity:1}
+.ask input::-webkit-search-cancel-button{display:none}
+.answer{font:400 clamp(21px,2.5vw,29px)/1.38 Spectral,serif;max-width:33em;margin-top:28px;min-height:2.8em;text-wrap:pretty}
+.answer button{font:inherit;color:var(--forest);background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px;cursor:pointer}
+.member{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px 64px;padding:44px 0}
+.member+.member{border-top:1px solid #d5ddd2}
+.member h2{font:500 30px/1.15 Spectral,serif;letter-spacing:-.01em;margin-bottom:8px}
+.member .site{display:inline-block;margin-top:10px;font-weight:500;overflow-wrap:anywhere}
+.until{color:#55655c;margin-top:10px;font-size:15px}
+.products{list-style:none;padding:0}
+.products li{display:flex;justify-content:space-between;gap:24px;padding:9px 0;font-size:18px}
+.products span{color:var(--ochre);font-size:15px;text-align:right;padding-top:2px}
+.products mark,h2 mark{background:#dbe5cf;color:inherit;padding:0 3px;margin:0 -3px}
+.note{background:var(--mist);margin-top:32px;padding:36px 0;font-size:16px}.note p{max-width:68ch}
+@media(max-width:760px){.wrap{padding-left:20px;padding-right:20px}.top{align-items:flex-start;gap:18px}.top .logo{flex:none;width:64px;height:64px}.site-nav{gap:2px 18px;margin:0;font-size:16px}.ask .wrap{padding-top:40px;padding-bottom:40px}.member{grid-template-columns:1fr;padding:32px 0}.member h2{font-size:27px}.products li{flex-direction:column;gap:0}.products span{text-align:left}}
+</style></head><body>
+<header class="wrap top"><span data-logo></span><nav class="site-nav" aria-label="Site"><a href="#" data-fake>La mention</a><a href="#" data-fake aria-current="page">Nos adhérents</a><a href="#" data-fake>L’association</a><a href="#" data-fake>Blog</a></nav></header>
+<main><h1 style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden">Registre des adhérents et des produits</h1>
+<section class="ask"><div class="wrap"><label for="q">Ce produit est-il enregistré ?</label>
+<input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Marque, produit ou ville"><p class="answer" id="answer" aria-live="polite"></p></div></section>
+<div class="wrap" id="list"></div></main>
+<footer class="note"><div class="wrap"><p>Le registre présente les adhérents à jour et leurs produits dont l’attestation est en vigueur. Une dérogation est une exception au cahier des charges, accordée par l’association pour une durée limitée.</p></div></footer>
+<script src="data.js"></script><script>
+const q=document.getElementById('q'),answer=document.getElementById('answer'),list=document.getElementById('list');
+const total=MEMBERS.reduce((n,m)=>n+m.products.length,0),sorted=[...MEMBERS].sort((a,b)=>plain(a.name).replace(/^(l|la|les) /,'').localeCompare(plain(b.name).replace(/^(l|la|les) /,'')));
+const of=(name)=>/^(L'|L’)/.test(name)?'de '+name:/^Les /.test(name)?'des '+name.slice(4):/^La /.test(name)?'de '+name:'de '+name;
+const plural=(n,s)=>n+' '+s+(n>1?'s':'');
+function render(){const query=q.value.trim();let shown=sorted,hits=[];
+ if(query){shown=[];for(const m of sorted){const whole=matches(m.name+' '+m.town+' '+deptName(m.dept),query);const found=m.products.filter(p=>matches(p.name,query)||(!whole&&matches(p.name+' '+m.name+' '+m.town,query)));if(whole||found.length){shown.push(m);hits.push(...(found.length?found.map(p=>[m,p]):[]));}}}
+ const members=shown.filter(()=>query);
+ if(!query){answer.innerHTML='Le registre compte '+MEMBERS.length+' adhérents et '+total+' produits. Essayez <button>savon au miel</button>, <button>crème de jour</button> ou <button>Arles</button>.';}
+ else if(hits.length===1){const[m,p]=hits[0];answer.textContent='Oui. '+p.name+', '+of(m.name)+', figure au registre jusqu’au '+m.until+'.'+(p.derogation?' Ce produit bénéficie d’une dérogation jusqu’au '+p.derogation+'.':'');}
+ else if(hits.length){answer.textContent=plural(hits.length,'produit')+' enregistrés correspondent à « '+query+' », chez '+plural(members.length,'adhérent')+'.';}
+ else if(members.length===1){const m=members[0];answer.textContent=m.name+', à '+m.town+', est adhérent de l’association. '+plural(m.products.length,'produit')+' enregistrés.';}
+ else if(members.length){answer.textContent=plural(members.length,'adhérent')+' correspondent à « '+query+' ».';}
+ else{answer.textContent='« '+query+' » ne figure pas au registre. Vérifiez l’orthographe sur l’emballage, ou cherchez seulement le nom de la marque.';}
+ list.innerHTML=shown.map(m=>'<article class="member"><div><h2>'+esc(m.name)+'</h2><p>'+m.town+', '+deptName(m.dept)+'</p>'+siteLink(m)+'<p class="until">Attestation valable jusqu’au '+m.until+'</p></div><ul class="products">'+m.products.map(p=>'<li><div>'+(hits.some(h=>h[1]===p)?'<mark>'+esc(p.name)+'</mark>':esc(p.name))+'</div>'+(p.derogation?'<span>Dérogation jusqu’au '+p.derogation+'</span>':'')+'</li>').join('')+'</ul></article>').join('');}
+q.addEventListener('input',render);answer.addEventListener('click',e=>{if(e.target.matches('button')){q.value=e.target.textContent;render();q.focus();}});render();
+</script></body></html>
