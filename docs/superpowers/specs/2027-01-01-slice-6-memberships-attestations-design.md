@@ -1,7 +1,7 @@
 # Slice 6: memberships, payments and attestations
 
 Date: 2027-01-01
-Status: awaiting the product owner's approval. They chose the 12-month membership period on 2027-01-01.
+Status: approved by the product owner on 2027-01-01, including the 12-month membership period
 Branch: `slices-1-3-access-formulas-ingredients`
 
 ## Intent

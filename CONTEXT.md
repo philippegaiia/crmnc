@@ -50,14 +50,14 @@ _Code_: à venir (modèle non encore implémenté)
 ## Adhésions et paiements
 
 **Adhésion**:
-Engagement annuel d'une société auprès de l'association, une ligne par société et période, avec montant dû et statut propre.
+Engagement d'une société auprès de l'association pour 12 mois à partir de sa date de début, avec montant dû et statut propre ; les périodes d'une société ne se chevauchent jamais.
 _Avoid_: Cotisation, abonnement
-_Code_: à venir (modèle non encore implémenté)
+_Code_: `Membership`
 
 **Paiement**:
-Mouvement réellement encaissé ou remboursé, rattaché à une adhésion ; le statut payé, partiel ou non payé est calculé.
+Mouvement réellement encaissé ou remboursé, rattaché à une adhésion ; le statut payé, partiel, non payé ou remboursé est calculé. Une erreur s'annule, elle ne se modifie pas.
 _Avoid_: Facture, règlement attendu
-_Code_: à venir (modèle non encore implémenté)
+_Code_: `Payment`
 
 ## Produits et formules
 
@@ -173,13 +173,13 @@ _Code_: à venir (règle non encore implémentée)
 ## Attestations et documents
 
 **Attestation**:
-Document annuel émis pour une société et une période, immuable après émission ; une correction crée une attestation de remplacement.
+Document émis pour une société, valable de son émission à la fin de l'adhésion, immuable ; une correction crée une attestation de remplacement.
 _Avoid_: Certificat, justificatif
-_Code_: à venir (modèle non encore implémenté)
+_Code_: `Attestation`
 
 **Produit attesté**:
 Photographie immuable d'un produit et de sa version au moment de l'émission, indépendante des modifications ultérieures.
-_Code_: à venir (modèle non encore implémenté)
+_Code_: `AttestationProduct`
 
 **Éligibilité technique**:
 État calculé d'un produit à partir des approbations en cours de validité, des dérogations actives et de la décision de sa version ; non modifiable directement.

@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Resources\Attestations\AttestationResource;
 use App\Filament\Resources\Companies\CompanyResource;
 use App\Filament\Resources\Contacts\ContactResource;
 use App\Filament\Resources\Formulas\FormulaResource;
@@ -45,6 +46,7 @@ class PortalPanelProvider extends PanelProvider
                 FormulaVersionResource::class,
                 LabIngredientResource::class,
                 MembershipResource::class,
+                AttestationResource::class,
             ])
             ->pages([
                 Dashboard::class,

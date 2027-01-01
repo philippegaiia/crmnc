@@ -2,6 +2,7 @@
 
 use App\Enums\ContactRole;
 use App\Enums\UserRole;
+use App\Filament\Resources\Attestations\AttestationResource;
 use App\Filament\Resources\Companies\CompanyResource;
 use App\Filament\Resources\Contacts\ContactResource;
 use App\Filament\Resources\Contacts\Pages\CreateContact;
@@ -50,6 +51,7 @@ it('registers only company-scoped resources in the adherent portal', function ()
         FormulaVersionResource::class,
         LabIngredientResource::class,
         MembershipResource::class,
+        AttestationResource::class,
     ])->and(Route::has('filament.portal.resources.companies.index'))->toBeTrue()
         ->and(Route::has('filament.portal.resources.contacts.index'))->toBeTrue()
         ->and(Route::has('filament.portal.resources.products.index'))->toBeTrue()

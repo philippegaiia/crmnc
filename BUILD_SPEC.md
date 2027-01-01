@@ -107,9 +107,9 @@ Notation: `?` means nullable. All tables use `id` and timestamps unless explicit
 
 **commercial_status_histories** — company FK, from/to status, reason, `changed_by` user FK, `created_at`; no `updated_at`. A reason is required for `sans_suite` and reopening.
 
-**memberships** — company FK, year, start/end dates, amount due, currency default EUR, status enum, optional `activated_at` timestamp, optional `activated_by` user FK and optional termination date/reason; unique company/year. In the prototype, an admin or gestionnaire activates a membership manually through a dedicated action after checking the dossier. Payment status is displayed separately and never activates a membership automatically.
+**memberships** — company FK, start/end dates, amount due, currency default EUR, status enum, optional `activated_at` timestamp, optional `activated_by` user FK and optional termination date/reason/actor. A period runs 12 months from its start date (default; adjustable by an admin in Paramètres), and a company's periods never overlap (product-owner decision 2027-01-01, replacing one membership per calendar year). In the prototype, an admin or gestionnaire activates a membership manually through a dedicated action after checking the dossier. Payment status is displayed separately and never activates a membership automatically.
 
-**payments** — membership FK, date, `amount: decimal(10,2) [strictly positive]`, type enum (`encaissement`, `remboursement`), method enum and optional reference. The type supplies the sign; negative amounts are rejected.
+**payments** — membership FK, date, `amount: decimal(10,2) [strictly positive]`, type enum (`encaissement`, `remboursement`), method enum and optional reference. The type supplies the sign; negative amounts are rejected. A payment is never edited or deleted: a mistake is cancelled with a reason and no longer counts.
 
 ### 4.2 Products and formulas
 
@@ -163,7 +163,7 @@ When an evaluation enters `en_attente`, store `paused_at`. On resume, add the el
 
 Creating a derogation never mutates an ingredient review. If the ingredient is not approved, its review remains refused or undecided while formula readiness is supplied by the active, covering derogation.
 
-**attestations** — company FK, membership FK, unique sequential number `NC-YYYY-####`, year, issue timestamp/actor, status, template version, generated-document FK, optional replaced-attestation FK and revocation reason.
+**attestations** — company FK, membership FK, unique sequential number `NC-YYYY-####` using the Paris year of issue, year, issue timestamp/actor, validity dates (issue date to membership end), status, template version, JSON snapshot of the company and association, generated document (linked through `documents`), optional replaced-attestation FK and revocation reason.
 
 **attestation_products** — attestation FK, product FK and immutable JSON snapshot containing product identity, category, formula version and decision, plus active derogations at issuance.
 
@@ -327,7 +327,7 @@ Display the checklist, due date, accumulated suspended time, remaining SLA, bloc
 
 ### Attestation issuance
 
-From the company, an authorized internal user chooses the year and eligible products. The issuance service creates snapshots, renders a versioned French Blade template through Dompdf, stores the PDF through the document pipeline and returns an authorized download action.
+From the company, an authorized internal user chooses the eligible products for the membership active today. The issuance service creates snapshots, renders a versioned French Blade template through Dompdf, stores the PDF through the document pipeline and returns an authorized download action.
 
 ### Required views/widgets
 
@@ -338,7 +338,7 @@ From the company, an authorized internal user chooses the year and eligible prod
 - Documents and derogations: expirations within 60 days.
 - Draft formulas with generic ingredients not yet linked to laboratory ingredients.
 - Incomplete dossiers, including evaluations marked incomplete and submissions blocked by missing required evidence.
-- Attestations to prepare: active memberships with technically eligible products and no current attestation for the selected year.
+- Attestations to prepare: active memberships with technically eligible products and no attestation currently issued for that membership.
 - Overdue follow-ups and tasks from activities.
 - Dashboard: company statuses, pending ingredient reviews, active evaluations, renewals and recent activities.
 
@@ -455,6 +455,7 @@ Case names are TitleCase. Backed values and labels below are exact and must not 
 |  | `active` | Active |
 |  | `expiree` | Expirée |
 |  | `resiliee` | Résiliée |
+|  | `a_venir` (derived) | À venir |
 | Payment type | `encaissement` | Encaissement |
 |  | `remboursement` | Remboursement |
 | Formula version | `brouillon` | Brouillon |
@@ -486,8 +487,7 @@ Case names are TitleCase. Backed values and labels below are exact and must not 
 |  | `active` | Active |
 |  | `expiree` | Expirée |
 |  | `levee` | Levée |
-| Attestation | `brouillon` | Brouillon |
-|  | `emise` | Émise |
+| Attestation | `emise` | Émise |
 |  | `remplacee` | Remplacée |
 |  | `revoquee` | Révoquée |
 | Document control | `recu` | Reçu |

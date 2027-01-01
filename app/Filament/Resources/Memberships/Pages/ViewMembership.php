@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Memberships\Pages;
 
 use App\Enums\MembershipStatus;
+use App\Filament\Concerns\IssuesAttestations;
 use App\Filament\Concerns\RunsServiceActions;
 use App\Filament\Resources\Memberships\MembershipResource;
 use App\Filament\Resources\Memberships\Schemas\MembershipForm;
@@ -21,6 +22,7 @@ use Livewire\Attributes\On;
 
 class ViewMembership extends ViewRecord
 {
+    use IssuesAttestations;
     use RunsServiceActions;
 
     public const string PAYMENTS_CHANGED = 'membership-payments-changed';
@@ -58,6 +60,7 @@ class ViewMembership extends ViewRecord
                     fn (User $user): Membership => $activation->activate($this->membership(), $user),
                     'Adhésion activée',
                 )),
+            $this->issueAttestationAction(fn (): Membership => $this->membership()),
             ActionGroup::make([
                 Action::make('editMembership')
                     ->label(fn (): string => $this->membership()->status === MembershipStatus::Pending ? 'Modifier' : 'Corriger le montant dû')
