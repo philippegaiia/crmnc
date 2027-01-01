@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
     $this->travelTo('2027-03-15 12:00:00');
-    $this->france = Country::factory()->create(['code' => 'FR', 'name_fr' => 'France']);
+    Country::factory()->create(['code' => 'FR', 'name_fr' => 'France']);
     $this->member = function (array $company = [], array $membership = []): Membership {
         $company = Company::factory()->create(['legal_name' => 'Rucher SARL', 'usual_name' => "L'Atelier du Rucher", 'postal_code' => '46000', 'city' => 'Cahors', 'country_code' => 'FR', ...$company]);
 
@@ -32,8 +32,7 @@ beforeEach(function () {
             'product_id' => Product::factory()->create(['company_id' => $attestation->company_id, 'name' => 'Savon au miel', 'brand' => 'Rucher', 'white_label_client' => null, ...$product]),
         ]);
     };
-    // Recycled, because a random country could take the code FR a second time.
-    $this->derogation = fn (array $attributes = []): Derogation => Derogation::factory()->recycle($this->france)->create($attributes);
+    $this->derogation = fn (array $attributes = []): Derogation => Derogation::factory()->create($attributes);
     $this->entries = fn (): array => app(PublicRegisterService::class)->entries();
     $this->names = fn (): array => array_map(fn (RegisterEntry $entry): string => $entry->name, ($this->entries)());
     $this->products = fn (): array => array_merge(...array_map(
@@ -72,8 +71,8 @@ it('hides companies that are not current, listed members', function (Closure $ar
 
     expect(($this->entries)())->toBe([]);
 })->with([
-    'never a member' => [fn () => Company::factory()->recycle($this->france)->create()],
-    'pending' => [fn () => Membership::factory()->recycle($this->france)->create()],
+    'never a member' => [fn () => Company::factory()->create()],
+    'pending' => [fn () => Membership::factory()->create()],
     'terminated' => [fn () => Membership::query()->whereKey(($this->member)()->getKey())->update(['status' => MembershipStatus::Terminated])],
     'not started' => [fn () => ($this->member)(membership: ['starts_on' => '2027-03-16', 'ends_on' => '2028-03-15'])],
     'deleted company' => [fn () => ($this->member)()->company->delete()],

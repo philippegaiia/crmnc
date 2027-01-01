@@ -18,7 +18,8 @@ class CountryFactory extends Factory
     public function definition(): array
     {
         return [
-            'code' => fake()->unique()->countryCode(),
+            // Never a real code, so it cannot clash with a country a test creates itself.
+            'code' => fake()->unique()->regexify('[A-Z][0-9]'),
             'name_fr' => fake()->country(),
             'name_en' => fake()->country(),
         ];

@@ -99,10 +99,10 @@ class PublicRegisterSearch
         $until = $entry->attestedUntil;
         $derogationEndsFirst = $product->derogationUntil !== null && ($until === null || $product->derogationUntil->lessThan($until));
 
-        $validity = $until === null || $derogationEndsFirst ? '' : ' jusqu’au '.$this->date($until);
+        $validity = $until === null || $derogationEndsFirst ? '' : ' jusqu’au '.self::date($until);
         $derogation = match (true) {
             ! $product->hasDerogation => '',
-            $derogationEndsFirst => ' avec une dérogation jusqu’au '.$this->date($product->derogationUntil),
+            $derogationEndsFirst => ' avec une dérogation jusqu’au '.self::date($product->derogationUntil),
             $product->derogationUntil === null => ', avec une dérogation permanente',
             default => ', avec une dérogation',
         };
@@ -171,7 +171,7 @@ class PublicRegisterSearch
         return $count.' '.$noun.($count > 1 ? 's' : '');
     }
 
-    private function date(CarbonImmutable $date): string
+    public static function date(CarbonImmutable $date): string
     {
         return $date->settings(['locale' => 'fr'])->isoFormat('Do MMMM YYYY');
     }

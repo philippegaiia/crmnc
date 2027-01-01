@@ -535,7 +535,7 @@ Additional controlled backed values:
 - real email delivery;
 - notification translations beyond the French prototype templates; recipient language remains stored for future use;
 - payment gateway and bank reconciliation;
-- public directory;
+- automatic export of the public register to the WordPress website (the register itself is built: see `docs/superpowers/specs/2027-01-01-public-register-design.md`);
 - translated interface;
 - OCR or PDF rasterization;
 - multi-currency calculations beyond stored currency;

@@ -1,7 +1,7 @@
 # Public register of members and products
 
 Date: 2027-01-01
-Status: awaiting approval by the product owner
+Status: approved by the product owner on 2027-01-01
 Mockup: `.scratch/public-directory/mockups/1-registre.html` (« Le registre », chosen by the product owner)
 
 ## Intent
@@ -33,7 +33,7 @@ A member without a registered product still appears, with « Aucun produit enreg
 
 **A product** is "registered" when all of these are true:
 - its company appears in the register under the rules above;
-- it is on an issued attestation whose validity covers today;
+- it is on an issued attestation of the current membership, whose validity covers today;
 - it is not currently suspended or withdrawn;
 - every derogation recorded for it on that attestation is still in force: neither expired nor lifted.
 
@@ -59,6 +59,8 @@ Consequences staff should know:
 The brand on a white-label product is usually the client's, so listing it under its maker would reveal who makes it. Leaving it out would be wrong too: a shopper would be told a registered product isn't there.
 
 So a product with a white-label client is listed under **its brand**, as a separate entry with « Fabriqué par un adhérent de l'association ». The maker's name, town and website are not in the page, and the client's name field is never shown.
+
+Added while building: this entry shows no attestation end date. The maker's own entry has the same date, so the two could be matched. A client recorded after the attestation also counts, which protects the maker without waiting for a new attestation.
 
 ## The page
 
@@ -119,6 +121,7 @@ Map, product photos, logos of members, contact details, a page per member, langu
 2. The address of the page, for example `registre.nouvellecosmetique.org`, and a link to it in the main website's menu.
 3. The explanatory text, approved.
 4. Members told that their name, town, website and registered products will be public.
+5. For whoever hosts the site: if it runs behind a proxy or load balancer, trusted proxies must be configured. Otherwise all visitors share one rate limit (120 requests a minute).
 
 ## Build order
 

@@ -1,8 +1,22 @@
 @import 'tailwindcss';
 
 @source '../views';
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Work Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-serif: 'Spectral', ui-serif, Georgia, serif;
+
+    --color-forest: #3b5248;
+    --color-ink: #1f2e28;
+    --color-muted: #55655c;
+    --color-sage: #a7b69a;
+    --color-mist: #edf1e8;
+    --color-ochre: #865a00;
+}
+
+@utility focus-ring {
+    &:focus-visible {
+        outline: 3px solid var(--color-forest);
+        outline-offset: 3px;
+    }
 }

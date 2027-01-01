@@ -199,3 +199,18 @@ _Code_: `DocumentControlStatus`
 Interne, comité ou adhérent concerné ; détermine qui peut consulter un document.
 _Avoid_: Visibilité (ambigü)
 _Code_: `DocumentAccessLevel`
+
+## Registre public
+
+**Registre public**:
+Page ouverte à tous qui montre les adhérents à jour et leurs produits enregistrés ; fermée tant qu'un administrateur ne l'ouvre pas dans Paramètres.
+_Avoid_: Annuaire
+_Code_: `PublicRegisterService`, page `/registre`
+
+**Produit enregistré**:
+Produit qui figure sur l'attestation en vigueur d'un adhérent affiché, ni suspendu ni retiré, et dont toutes les dérogations courent encore.
+_Code_: `RegisterProduct`
+
+**Produit en marque blanche**:
+Produit fabriqué par un adhérent pour un client ; le registre le montre sous sa marque, sans nommer le fabricant.
+_Code_: `RegisterEntry` avec `isMember` à faux
