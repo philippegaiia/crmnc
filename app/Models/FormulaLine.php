@@ -69,6 +69,8 @@ class FormulaLine extends Model
             if (FormulaVersion::isSubmittedId($line->getRawOriginal('formula_version_id'))) {
                 throw FormulaVersion::frozenException();
             }
+
+            Derogation::guardTargetDeletion('formula_line_id', $line->getKey(), 'data.lines');
         });
     }
 }

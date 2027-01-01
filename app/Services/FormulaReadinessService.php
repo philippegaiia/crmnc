@@ -5,13 +5,14 @@ namespace App\Services;
 use App\Enums\LabIngredientStatus;
 use App\Models\FormulaLine;
 use App\Models\FormulaVersion;
+use App\Models\Product;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Number;
 
 /**
  * Decides whether a formula version can be submitted (BUILD_SPEC §5, §6 rule 3).
  *
- * Every line carries an explicit percentage and the total must equal 100 % within ±0.01, inclusive; QSP is not used
+ * Every line carries an explicit percentage and the total must equal 100 % within the configured tolerance, inclusive; QSP is not used
  * (product-owner decision 2026-11-21). Percentages are compared in integer ten-thousandths to avoid float rounding.
  */
 class FormulaReadinessService
@@ -20,10 +21,10 @@ class FormulaReadinessService
 
     private const int TARGET = 100 * self::SCALE;
 
-    private const int TOLERANCE = 100;
-
     public function __construct(
         private readonly LabIngredientStatusService $statusService,
+        private readonly SettingsService $settings,
+        private readonly DerogationCoverageService $derogations,
     ) {}
 
     /**
@@ -44,11 +45,12 @@ class FormulaReadinessService
 
         /** @var Collection<int, FormulaLine> $lines */
         $lines = $version->lines->sortBy([['position', 'asc'], ['id', 'asc']])->values();
+        $tolerance = (int) round($this->settings->totalTolerance() * self::SCALE);
         $totalUnits = $lines->sum(fn (FormulaLine $line): int => $this->units($line));
         $missingPercentages = $lines->filter(fn (FormulaLine $line): bool => $this->units($line) <= 0)->count();
         $unassigned = $lines->whereNull('lab_ingredient_id')->count();
         $assigned = $lines->whereNotNull('lab_ingredient_id');
-        $unapproved = $assigned->reject(fn (FormulaLine $line): bool => $this->hasApprovedIngredient($line))->count();
+        $unapproved = $assigned->reject(fn (FormulaLine $line): bool => $this->isIngredientCovered($line))->count();
         $hasQspLine = $lines->contains(fn (FormulaLine $line): bool => $line->is_qsp);
 
         $checks = [
@@ -71,8 +73,8 @@ class FormulaReadinessService
             $this->check(
                 'total_100',
                 'Total à 100 %',
-                $lines->isNotEmpty() && abs($totalUnits - self::TARGET) <= self::TOLERANCE,
-                $this->totalDetail($lines, $totalUnits),
+                $lines->isNotEmpty() && abs($totalUnits - self::TARGET) <= $tolerance,
+                $this->totalDetail($lines, $totalUnits, $tolerance),
             ),
             $this->check(
                 'ingredients_assigned',
@@ -82,11 +84,11 @@ class FormulaReadinessService
             ),
             $this->check(
                 'ingredients_approved',
-                'Ingrédients approuvés',
+                'Ingrédients approuvés ou couverts par une dérogation',
                 $assigned->isNotEmpty() && $unapproved === 0,
                 $assigned->isEmpty()
                     ? "Aucun ingrédient du laboratoire n'est encore affecté."
-                    : ($unapproved === 0 ? 'Tous les ingrédients affectés sont approuvés.' : "{$unapproved} ingrédient(s) sans approbation valide."),
+                    : ($unapproved === 0 ? 'Tous les ingrédients affectés sont approuvés ou couverts par une dérogation.' : "{$unapproved} ingrédient(s) sans approbation valide ni dérogation active."),
             ),
         ];
 
@@ -102,11 +104,14 @@ class FormulaReadinessService
     }
 
     /**
-     * Whether a single line is ready for submission. Slice 5 extends this with active covering derogations.
+     * Whether a line's ingredient may be used: approved, or covered by an active derogation.
+     *
+     * Give the product to also count derogations limited to that product.
      */
-    public function isLineReady(FormulaLine $line): bool
+    public function isIngredientCovered(FormulaLine $line, ?Product $product = null): bool
     {
-        return $this->lineIssue($line) === null;
+        return $line->labIngredient !== null
+            && ($this->statusService->hasValidApproval($line->labIngredient) || $this->derogations->coversLine($line, $product));
     }
 
     /**
@@ -142,6 +147,10 @@ class FormulaReadinessService
             return 'Ingrédient du laboratoire à sélectionner';
         }
 
+        if ($this->isIngredientCovered($line)) {
+            return null;
+        }
+
         if ($this->statusService->hasChangedSinceApproval($ingredient)) {
             return "Modifié depuis l'approbation : à soumettre de nouveau";
         }
@@ -157,18 +166,13 @@ class FormulaReadinessService
         };
     }
 
-    private function hasApprovedIngredient(FormulaLine $line): bool
-    {
-        return $line->labIngredient !== null && $this->statusService->hasValidApproval($line->labIngredient);
-    }
-
     private function units(FormulaLine $line): int
     {
         return $line->percentage === null ? 0 : (int) round((float) $line->percentage * self::SCALE);
     }
 
     /** @param Collection<int, FormulaLine> $lines */
-    private function totalDetail(Collection $lines, int $totalUnits): string
+    private function totalDetail(Collection $lines, int $totalUnits, int $tolerance): string
     {
         if ($lines->isEmpty()) {
             return 'La formule ne contient aucune ligne.';
@@ -177,7 +181,7 @@ class FormulaReadinessService
         $detail = 'Total actuel : '.$this->percent($totalUnits).'.';
         $gap = self::TARGET - $totalUnits;
 
-        if (abs($gap) <= self::TOLERANCE) {
+        if (abs($gap) <= $tolerance) {
             return $detail;
         }
 

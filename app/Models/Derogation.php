@@ -1,0 +1,154 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\DerogationScope;
+use App\Enums\DerogationStatus;
+use Database\Factories\DerogationFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Authorization of one precise use of an ingredient that is not approved; it never changes the ingredient's review.
+ *
+ * @property DerogationScope $scope
+ * @property bool $is_permanent
+ * @property Carbon $effective_from
+ * @property Carbon|null $expires_at
+ * @property Carbon|null $lifted_at
+ */
+#[Fillable([
+    'lab_ingredient_id',
+    'scope',
+    'formula_version_id',
+    'formula_line_id',
+    'product_id',
+    'reason',
+    'conditions',
+    'ingredient_fingerprint',
+    'granted_by',
+    'granted_at',
+    'effective_from',
+    'is_permanent',
+    'expires_at',
+    'lifted_at',
+    'lifted_by',
+    'lift_reason',
+])]
+class Derogation extends Model
+{
+    /** @use HasFactory<DerogationFactory> */
+    use HasFactory;
+
+    protected $attributes = ['is_permanent' => false];
+
+    /** @return BelongsTo<LabIngredient, $this> */
+    public function labIngredient(): BelongsTo
+    {
+        return $this->belongsTo(LabIngredient::class);
+    }
+
+    /** @return BelongsTo<FormulaVersion, $this> */
+    public function formulaVersion(): BelongsTo
+    {
+        return $this->belongsTo(FormulaVersion::class);
+    }
+
+    /** @return BelongsTo<FormulaLine, $this> */
+    public function formulaLine(): BelongsTo
+    {
+        return $this->belongsTo(FormulaLine::class);
+    }
+
+    /** @return BelongsTo<Product, $this> */
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(Product::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function grantedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'granted_by');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function liftedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'lifted_by');
+    }
+
+    public function status(): DerogationStatus
+    {
+        return match (true) {
+            $this->lifted_at !== null => DerogationStatus::Lifted,
+            $this->effective_from->greaterThan(today()) => DerogationStatus::Upcoming,
+            ! $this->is_permanent && $this->expires_at?->lessThan(today()) === true => DerogationStatus::Expired,
+            default => DerogationStatus::Active,
+        };
+    }
+
+    /**
+     * Readable name of what the derogation applies to.
+     */
+    public function targetLabel(): string
+    {
+        $version = $this->formulaVersion ?? $this->formulaLine?->version;
+        $versionLabel = $version === null ? '' : $version->formula->internal_code.' · v'.$version->version_number;
+
+        return match ($this->scope) {
+            DerogationScope::AllUses => 'Tous les usages',
+            DerogationScope::Version => $versionLabel,
+            DerogationScope::Line => $versionLabel.' · ligne '.($this->formulaLine->position ?? '-'),
+            DerogationScope::Product => (string) $this->product?->name,
+        };
+    }
+
+    public static function existsFor(string $column, mixed $id): bool
+    {
+        return self::query()->where($column, $id)->exists();
+    }
+
+    /**
+     * Keep the records a derogation points to, so a decision never loses its subject.
+     */
+    public static function guardTargetDeletion(string $column, mixed $id, string $errorKey = 'derogation'): void
+    {
+        if (self::existsFor($column, $id)) {
+            throw ValidationException::withMessages([
+                $errorKey => 'Suppression impossible : une dérogation porte sur cet élément.',
+            ]);
+        }
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'scope' => DerogationScope::class,
+            'granted_at' => 'datetime',
+            'effective_from' => 'date',
+            'is_permanent' => 'boolean',
+            'expires_at' => 'date',
+            'lifted_at' => 'datetime',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(function (): void {
+            throw ValidationException::withMessages([
+                'derogation' => 'Une dérogation accordée ne peut pas être modifiée ; levez-la puis accordez-en une autre.',
+            ]);
+        });
+
+        static::deleting(function (): void {
+            throw ValidationException::withMessages([
+                'derogation' => 'Une dérogation ne peut pas être supprimée.',
+            ]);
+        });
+    }
+}

@@ -56,6 +56,10 @@ class Product extends Model
 
     protected static function booted(): void
     {
+        static::deleting(function (Product $product): void {
+            Derogation::guardTargetDeletion('product_id', $product->getKey());
+        });
+
         static::saving(function (Product $product): void {
             if ($product->current_formula_version_id === null) {
                 return;

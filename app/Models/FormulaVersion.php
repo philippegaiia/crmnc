@@ -93,6 +93,12 @@ class FormulaVersion extends Model
             if ($version->getRawOriginal('submitted_at') !== null || self::isSubmittedId($version->getKey())) {
                 throw self::frozenException();
             }
+
+            Derogation::guardTargetDeletion('formula_version_id', $version->getKey());
+
+            foreach ($version->lines()->pluck('id') as $lineId) {
+                Derogation::guardTargetDeletion('formula_line_id', $lineId);
+            }
         });
     }
 

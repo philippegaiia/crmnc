@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Enums\UserRole;
+use App\Models\Derogation;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\CompanyAccessService;
@@ -48,7 +49,7 @@ class ProductPolicy
      */
     public function delete(User $user, Product $product): bool
     {
-        return $this->update($user, $product);
+        return $this->update($user, $product) && ! Derogation::existsFor('product_id', $product->getKey());
     }
 
     /**

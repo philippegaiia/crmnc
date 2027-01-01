@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Enums\UserRole;
+use App\Models\Derogation;
 use App\Models\LabIngredient;
 use App\Models\User;
 use App\Services\CompanyAccessService;
@@ -48,7 +49,7 @@ class LabIngredientPolicy
      */
     public function delete(User $user, LabIngredient $labIngredient): bool
     {
-        return $this->update($user, $labIngredient);
+        return $this->update($user, $labIngredient) && ! Derogation::existsFor('lab_ingredient_id', $labIngredient->getKey());
     }
 
     /**

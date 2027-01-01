@@ -143,6 +143,10 @@ class LabIngredient extends Model
 
     protected static function booted(): void
     {
+        static::deleting(function (LabIngredient $ingredient): void {
+            Derogation::guardTargetDeletion('lab_ingredient_id', $ingredient->getKey());
+        });
+
         static::saving(function (LabIngredient $ingredient): void {
             if ($ingredient->exists
                 && $ingredient->isDirty([

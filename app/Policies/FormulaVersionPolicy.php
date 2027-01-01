@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Enums\UserRole;
+use App\Models\Derogation;
 use App\Models\FormulaVersion;
 use App\Models\User;
 use App\Services\CompanyAccessService;
@@ -69,7 +70,9 @@ class FormulaVersionPolicy
      */
     public function delete(User $user, FormulaVersion $formulaVersion): bool
     {
-        return $this->update($user, $formulaVersion);
+        return $this->update($user, $formulaVersion)
+            && ! Derogation::existsFor('formula_version_id', $formulaVersion->getKey())
+            && ! Derogation::query()->whereIn('formula_line_id', $formulaVersion->lines()->select('id'))->exists();
     }
 
     /**
