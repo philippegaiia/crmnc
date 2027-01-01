@@ -63,6 +63,7 @@ class FormulaEvaluationInfolist
                     ->visible(fn (FormulaEvaluation $record): bool => $record->workflow_status === EvaluationStatus::UnderStudy)
                     ->schema([
                         TextEntry::make('blockers')
+                            ->label("Ce qui empêche l'acceptation")
                             ->hiddenLabel()
                             ->state(fn (FormulaEvaluation $record): array => app(FormulaEvaluationDecisionService::class)->acceptanceBlockers($record))
                             ->listWithLineBreaks()
@@ -72,17 +73,17 @@ class FormulaEvaluationInfolist
                 Section::make('Composition')
                     ->schema([
                         RepeatableEntry::make('composition')
+                            ->label('Composition')
                             ->hiddenLabel()
                             ->state(fn (FormulaEvaluation $record): array => $record->formulaVersion->lines()
                                 ->with(['ingredient', 'labIngredient.latestReview', 'labIngredient.documents', 'labIngredient.derogations'])
                                 ->get()
                                 ->all())
                             ->table([
-                                TableColumn::make('Ingrédient générique'),
-                                TableColumn::make('Ingrédient du laboratoire'),
-                                TableColumn::make('%'),
+                                TableColumn::make('Ingrédient générique')->wrapHeader(),
+                                TableColumn::make('Ingrédient du laboratoire')->wrapHeader(),
+                                TableColumn::make('%')->width('6rem'),
                                 TableColumn::make('Couverture'),
-                                TableColumn::make('Motif et conditions'),
                             ])
                             ->schema([
                                 TextEntry::make('ingredient.display_name'),
@@ -90,12 +91,9 @@ class FormulaEvaluationInfolist
                                 TextEntry::make('percentage')
                                     ->formatStateUsing(fn (mixed $state): string => Number::format((float) $state, precision: 0, maxPrecision: 4, locale: 'fr').' %'),
                                 TextEntry::make('coverage')
-                                    ->state(fn (FormulaLine $record): string => self::coverage($record))
-                                    ->badge()
+                                    ->state(fn (FormulaLine $record): array => array_filter([self::coverage($record), self::derogationTerms($record)]))
+                                    ->listWithLineBreaks()
                                     ->color(fn (FormulaLine $record): string => app(FormulaReadinessService::class)->isIngredientCovered($record) ? 'success' : 'danger'),
-                                TextEntry::make('derogation_terms')
-                                    ->state(fn (FormulaLine $record): ?string => self::derogationTerms($record))
-                                    ->placeholder('-'),
                             ]),
                     ])
                     ->columnSpanFull(),
@@ -103,6 +101,7 @@ class FormulaEvaluationInfolist
                     ->description(fn (FormulaEvaluation $record): string => 'Version '.$record->grid_version.' de la grille, telle que copiée à la réception du dossier.')
                     ->schema([
                         RepeatableEntry::make('checks')
+                            ->label('Grille')
                             ->hiddenLabel()
                             ->table([
                                 TableColumn::make('Critère'),
@@ -121,6 +120,7 @@ class FormulaEvaluationInfolist
                 Section::make('Autres versions de cette formule')
                     ->schema([
                         RepeatableEntry::make('previous_evaluations')
+                            ->label('Autres versions de cette formule')
                             ->hiddenLabel()
                             ->state(fn (FormulaEvaluation $record): array => FormulaEvaluation::query()
                                 ->with('formulaVersion')

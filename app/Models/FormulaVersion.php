@@ -76,6 +76,11 @@ class FormulaVersion extends Model
         ];
     }
 
+    public function displayName(): string
+    {
+        return $this->formula->internal_code.' · v'.$this->version_number;
+    }
+
     /**
      * Whether this version has been submitted and is therefore frozen (BUILD_SPEC §6 rule 5).
      */

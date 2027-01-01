@@ -37,12 +37,21 @@ trait RunsServiceActions
                 : $notification->title($failureTitle)->body(e(implode(' ', array_map(fn (string $message): string => rtrim($message, '.').'.', $messages))))->persistent();
 
             $notification->send();
-            $this->getRecord()->refresh();
+            $this->refreshRecordDisplay();
             $action->cancel();
         }
 
-        $this->getRecord()->refresh();
+        $this->refreshRecordDisplay();
         Notification::make()->title($successTitle)->success()->send();
+    }
+
+    /**
+     * Filament may have built the page details before the action ran; without this they would show the old values.
+     */
+    private function refreshRecordDisplay(): void
+    {
+        $this->getRecord()->refresh();
+        $this->cacheSchema('infolist', null);
     }
 
     private function userCan(string $ability, mixed $subject): bool

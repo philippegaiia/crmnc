@@ -14,14 +14,13 @@ use App\Services\IngredientReviewDecisionService;
 use App\Services\IngredientReviewSubmissionService;
 use Closure;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Textarea;
-use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
-use Illuminate\Support\Arr;
+use Filament\Support\Enums\Width;
 use Illuminate\Support\Carbon;
-use Illuminate\Validation\ValidationException;
 
 class ViewIngredientReview extends ViewRecord
 {
@@ -29,8 +28,13 @@ class ViewIngredientReview extends ViewRecord
 
     protected static string $resource = IngredientReviewResource::class;
 
+    public function getTitle(): string
+    {
+        return (string) $this->review()->submission_snapshot['commercial_name'];
+    }
+
     /**
-     * @return array<Action>
+     * @return array<Action|ActionGroup>
      */
     protected function getHeaderActions(): array
     {
@@ -44,23 +48,6 @@ class ViewIngredientReview extends ViewRecord
                     $action,
                     fn (IngredientReviewDecisionService $decisions, User $reviewer): IngredientReview => $decisions->startReview($this->review(), $reviewer),
                     'Revue démarrée',
-                )),
-            Action::make('requestInformation')
-                ->label('Demander des informations')
-                ->icon('heroicon-o-question-mark-circle')
-                ->color('warning')
-                ->visible(fn (): bool => $this->canDecide() && $this->review()->isOpen())
-                ->schema([
-                    Textarea::make('comment')
-                        ->label('Informations demandées')
-                        ->required()
-                        ->maxLength(5000)
-                        ->rows(4),
-                ])
-                ->action(fn (array $data, Action $action): mixed => $this->decide(
-                    $action,
-                    fn (IngredientReviewDecisionService $decisions, User $reviewer): IngredientReview => $decisions->requestInformation($this->review(), $reviewer, (string) $data['comment']),
-                    'Informations demandées à l\'adhérent',
                 )),
             Action::make('approve')
                 ->label('Approuver')
@@ -88,40 +75,63 @@ class ViewIngredientReview extends ViewRecord
                     ),
                     'Ingrédient approuvé',
                 )),
-            Action::make('refuse')
-                ->label('Refuser')
-                ->icon('heroicon-o-x-circle')
-                ->color('danger')
-                ->visible(fn (): bool => $this->canDecide() && $this->review()->isOpen())
-                ->schema([
-                    Textarea::make('comment')
-                        ->label('Motif du refus')
-                        ->required()
-                        ->maxLength(5000)
-                        ->rows(4),
-                ])
-                ->action(fn (array $data, Action $action): mixed => $this->decide(
-                    $action,
-                    fn (IngredientReviewDecisionService $decisions, User $reviewer): IngredientReview => $decisions->refuse($this->review(), $reviewer, (string) $data['comment']),
-                    'Ingrédient refusé',
-                )),
-            Action::make('grantDerogation')
-                ->label('Accorder une dérogation')
-                ->icon('heroicon-o-shield-exclamation')
-                ->color('gray')
-                ->visible(fn (): bool => $this->userCan('grant', Derogation::class))
-                ->modalDescription("L'ingrédient reste non approuvé ; seul l'usage choisi est autorisé.")
-                ->schema(fn (): array => DerogationForm::fields($this->review()->labIngredient))
-                ->action(fn (array $data, Action $action, DerogationService $derogations) => $this->runServiceAction(
-                    $action,
-                    fn (User $user): Derogation => $derogations->grant(
-                        $this->review()->labIngredient,
-                        $user,
-                        $data,
-                        app(IngredientReviewSubmissionService::class)->fingerprintForSnapshot($this->review()->submission_snapshot),
-                    ),
-                    'Dérogation accordée',
-                )),
+            ActionGroup::make([
+                Action::make('requestInformation')
+                    ->label('Demander des informations')
+                    ->icon('heroicon-o-question-mark-circle')
+                    ->color('warning')
+                    ->visible(fn (): bool => $this->canDecide() && $this->review()->isOpen())
+                    ->schema([
+                        Textarea::make('comment')
+                            ->label('Informations demandées')
+                            ->required()
+                            ->maxLength(5000)
+                            ->rows(4),
+                    ])
+                    ->action(fn (array $data, Action $action): mixed => $this->decide(
+                        $action,
+                        fn (IngredientReviewDecisionService $decisions, User $reviewer): IngredientReview => $decisions->requestInformation($this->review(), $reviewer, (string) $data['comment']),
+                        'Informations demandées à l\'adhérent',
+                    )),
+                Action::make('refuse')
+                    ->label('Refuser')
+                    ->icon('heroicon-o-x-circle')
+                    ->color('danger')
+                    ->visible(fn (): bool => $this->canDecide() && $this->review()->isOpen())
+                    ->schema([
+                        Textarea::make('comment')
+                            ->label('Motif du refus')
+                            ->required()
+                            ->maxLength(5000)
+                            ->rows(4),
+                    ])
+                    ->action(fn (array $data, Action $action): mixed => $this->decide(
+                        $action,
+                        fn (IngredientReviewDecisionService $decisions, User $reviewer): IngredientReview => $decisions->refuse($this->review(), $reviewer, (string) $data['comment']),
+                        'Ingrédient refusé',
+                    )),
+                Action::make('grantDerogation')
+                    ->label('Accorder une dérogation')
+                    ->icon('heroicon-o-shield-exclamation')
+                    ->color('gray')
+                    ->visible(fn (): bool => $this->userCan('grant', Derogation::class))
+                    ->modalDescription("L'ingrédient reste non approuvé ; seul l'usage choisi est autorisé.")
+                    ->schema(fn (): array => DerogationForm::fields($this->review()->labIngredient))
+                    ->action(fn (array $data, Action $action, DerogationService $derogations) => $this->runServiceAction(
+                        $action,
+                        fn (User $user): Derogation => $derogations->grant(
+                            $this->review()->labIngredient,
+                            $user,
+                            $data,
+                            app(IngredientReviewSubmissionService::class)->fingerprintForSnapshot($this->review()->submission_snapshot),
+                        ),
+                        'Dérogation accordée',
+                    )),
+            ])
+                ->label('Autres actions')
+                ->button()
+                ->dropdownWidth(Width::ExtraSmall)
+                ->color('gray'),
         ];
     }
 
@@ -160,25 +170,11 @@ class ViewIngredientReview extends ViewRecord
      */
     private function decide(Action $action, Closure $decision, string $successTitle): null
     {
-        $reviewer = Filament::auth()->user();
-
-        if (! $reviewer instanceof User) {
-            abort(403);
-        }
-
-        try {
-            $this->record = $decision(app(IngredientReviewDecisionService::class), $reviewer);
-        } catch (ValidationException $exception) {
-            Notification::make()
-                ->title(Arr::first(Arr::flatten($exception->errors())) ?? 'Action impossible.')
-                ->danger()
-                ->send();
-
-            $this->record = $this->review()->refresh();
-            $action->cancel();
-        }
-
-        Notification::make()->title($successTitle)->success()->send();
+        $this->runServiceAction(
+            $action,
+            fn (User $reviewer): IngredientReview => $decision(app(IngredientReviewDecisionService::class), $reviewer),
+            $successTitle,
+        );
 
         return null;
     }

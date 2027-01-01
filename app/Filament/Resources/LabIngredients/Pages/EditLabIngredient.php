@@ -2,7 +2,10 @@
 
 namespace App\Filament\Resources\LabIngredients\Pages;
 
+use App\Filament\Concerns\RunsServiceActions;
+use App\Filament\Concerns\SavesFormBeforeSubmitting;
 use App\Filament\Resources\LabIngredients\LabIngredientResource;
+use App\Models\IngredientReview;
 use App\Models\LabIngredient;
 use App\Models\User;
 use App\Services\IngredientReviewSubmissionService;
@@ -10,12 +13,13 @@ use App\Services\LabIngredientStatusService;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
-use Filament\Facades\Filament;
-use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 
 class EditLabIngredient extends EditRecord
 {
+    use RunsServiceActions;
+    use SavesFormBeforeSubmitting;
+
     protected static string $resource = LabIngredientResource::class;
 
     protected function getHeaderActions(): array
@@ -33,23 +37,28 @@ class EditLabIngredient extends EditRecord
 
                     return $statusService->status($this->record)->canBeSubmitted();
                 })
-                ->action(function (IngredientReviewSubmissionService $submissionService): void {
-                    $user = Filament::auth()->user();
+                ->action(function (Action $action, IngredientReviewSubmissionService $submissionService): void {
+                    $this->saveFormOrCancel($action);
 
-                    if (! $this->record instanceof LabIngredient || ! $user instanceof User) {
-                        return;
-                    }
-
-                    $submissionService->submit($this->record, $user);
-                    $this->record->refresh();
-
-                    Notification::make()
-                        ->title('Ingrédient soumis pour revue')
-                        ->success()
-                        ->send();
+                    $this->runServiceAction(
+                        $action,
+                        fn (User $user): IngredientReview => $submissionService->submit($this->ingredient(), $user),
+                        'Ingrédient soumis pour revue',
+                    );
                 }),
             ViewAction::make(),
             DeleteAction::make(),
         ];
+    }
+
+    private function ingredient(): LabIngredient
+    {
+        $record = $this->getRecord();
+
+        if (! $record instanceof LabIngredient) {
+            abort(404);
+        }
+
+        return $record;
     }
 }

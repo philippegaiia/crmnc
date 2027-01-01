@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\CompanyAccessService;
 use App\Services\FormulaReadinessService;
 use App\Services\LabIngredientCreationService;
+use App\Services\SettingsService;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -127,15 +128,16 @@ class FormulaVersionForm
                                             throw new Halt;
                                         }
                                     })
-                                    ->columnSpan(2),
+                                    ->columnSpan(3),
                                 TextInput::make('percentage')
                                     ->label('%')
                                     ->numeric()
                                     ->minValue(0)
                                     ->maxValue(100)
                                     ->suffix('%')
-                                    ->live(onBlur: true),
-                            ])->columns(5)->orderColumn('position')->columnSpanFull(),
+                                    ->live(onBlur: true)
+                                    ->columnSpan(2),
+                            ])->addActionLabel('Ajouter un ingrédient')->columns(7)->orderColumn('position')->columnSpanFull(),
                         TextEntry::make('formula_total')
                             ->label('Total de la formule')
                             ->state(fn (Get $get): string => Number::format(
@@ -146,8 +148,8 @@ class FormulaVersionForm
                             ).' %')
                             ->badge()
                             ->color(fn (Get $get): string => match (true) {
+                                self::isWithinTolerance(self::percentageTotal($get->array('lines'))) => 'success',
                                 self::percentageTotal($get->array('lines')) > 100 => 'danger',
-                                abs(self::percentageTotal($get->array('lines')) - 100) < 0.0001 => 'success',
                                 default => 'warning',
                             })
                             ->columnSpanFull(),
@@ -204,6 +206,11 @@ class FormulaVersionForm
         $savedVersion = FormulaVersion::query()->whereKey($version->getKey())->first() ?? $version;
 
         return app(FormulaReadinessService::class)->assess($savedVersion);
+    }
+
+    private static function isWithinTolerance(float $total): bool
+    {
+        return round(abs($total - 100), 4) <= app(SettingsService::class)->totalTolerance();
     }
 
     /** @param array<array-key, mixed> $lines */

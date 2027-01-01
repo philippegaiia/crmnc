@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\FormulaVersions\Pages;
 
+use App\Filament\Concerns\SavesFormBeforeSubmitting;
 use App\Filament\Resources\FormulaVersions\FormulaVersionResource;
 use App\Models\FormulaVersion;
 use App\Models\User;
@@ -18,9 +19,16 @@ use Illuminate\Validation\ValidationException;
 
 class EditFormulaVersion extends EditRecord
 {
+    use SavesFormBeforeSubmitting;
+
     protected static string $resource = FormulaVersionResource::class;
 
     protected ?bool $hasDatabaseTransactions = true;
+
+    public function getTitle(): string
+    {
+        return 'Modifier '.$this->version()->displayName();
+    }
 
     protected function getHeaderActions(): array
     {
@@ -45,7 +53,7 @@ class EditFormulaVersion extends EditRecord
                         abort(403);
                     }
 
-                    $this->save(shouldRedirect: false, shouldSendSavedNotification: false);
+                    $this->saveFormOrCancel($action);
 
                     try {
                         $submitted = $submissions->submit($this->version(), $submitter);

@@ -108,6 +108,7 @@ class LabIngredientInfolist
                     ->visible(fn (LabIngredient $record): bool => $record->derogations()->exists())
                     ->schema([
                         RepeatableEntry::make('derogation_list')
+                            ->label('Dérogations')
                             ->hiddenLabel()
                             ->state(fn (LabIngredient $record): array => $record->derogations()
                                 ->with(['formulaVersion.formula', 'formulaLine.version.formula', 'product'])
@@ -138,6 +139,7 @@ class LabIngredientInfolist
                     ->description('Chaque soumission et la décision du comité scientifique, de la plus récente à la plus ancienne.')
                     ->schema([
                         RepeatableEntry::make('review_history')
+                            ->label('Historique des revues')
                             ->hiddenLabel()
                             ->state(fn (LabIngredient $record): array => $record->reviews()->with('reviewer')->latest('id')->get()->all())
                             ->placeholder('Aucune soumission pour le moment.')

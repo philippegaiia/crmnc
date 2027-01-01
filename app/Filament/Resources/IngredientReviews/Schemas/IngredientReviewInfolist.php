@@ -58,6 +58,7 @@ class IngredientReviewInfolist
                 Section::make('Documents examinés')
                     ->schema([
                         RepeatableEntry::make('reviewed_documents')
+                            ->label('Documents examinés')
                             ->hiddenLabel()
                             ->state(fn (IngredientReview $record): array => $record->reviewedDocuments()->all())
                             ->schema([

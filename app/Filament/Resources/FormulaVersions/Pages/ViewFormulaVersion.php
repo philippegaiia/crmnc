@@ -16,6 +16,11 @@ class ViewFormulaVersion extends ViewRecord
 {
     protected static string $resource = FormulaVersionResource::class;
 
+    public function getTitle(): string
+    {
+        return $this->version()->displayName();
+    }
+
     protected function getHeaderActions(): array
     {
         return [

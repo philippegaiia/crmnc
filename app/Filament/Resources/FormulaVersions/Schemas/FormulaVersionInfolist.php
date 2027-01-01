@@ -56,11 +56,12 @@ class FormulaVersionInfolist
                         : null)
                     ->schema([
                         RepeatableEntry::make('lines')
+                            ->label('Composition')
                             ->hiddenLabel()
                             ->table([
                                 RepeatableEntry\TableColumn::make('Ingrédient générique'),
                                 RepeatableEntry\TableColumn::make('Ingrédient du laboratoire'),
-                                RepeatableEntry\TableColumn::make('%'),
+                                RepeatableEntry\TableColumn::make('%')->width('6rem'),
                             ])
                             ->schema([
                                 TextEntry::make('ingredient.display_name'),
