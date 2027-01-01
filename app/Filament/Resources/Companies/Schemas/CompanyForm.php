@@ -9,6 +9,7 @@ use App\Filament\Resources\Companies\CompanyResource;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
@@ -22,10 +23,13 @@ class CompanyForm
                     ->schema([
                         TextInput::make('legal_name')
                             ->label('Raison sociale')
+                            ->disabled(fn (): bool => ! CompanyResource::showsInternalDetails())
+                            ->helperText(fn (): ?string => CompanyResource::showsInternalDetails() ? null : "Pour changer de nom, contactez l'association.")
                             ->required()
                             ->maxLength(255),
                         TextInput::make('usual_name')
                             ->label("Nom d'usage")
+                            ->disabled(fn (): bool => ! CompanyResource::showsInternalDetails())
                             ->maxLength(255),
                         Select::make('commercial_status')
                             ->label('Statut commercial')
@@ -48,6 +52,12 @@ class CompanyForm
                             ->searchable()
                             ->preload()
                             ->required(),
+                        Toggle::make('is_listed_publicly')
+                            ->label('Afficher dans le registre public')
+                            ->helperText("La société n'y figure que pendant son adhésion.")
+                            ->default(true)
+                            ->disabled(fn (): bool => ! CompanyResource::showsInternalDetails())
+                            ->columnSpanFull(),
                     ])
                     ->columns(2)
                     ->columnSpanFull(),

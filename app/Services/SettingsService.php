@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 /**
- * Values an administrator can change without touching the code; config/evaluation.php and config/membership.php hold the defaults.
+ * Values an administrator can change without touching the code; the defaults are in config/evaluation.php, config/membership.php and config/public_register.php.
  */
 class SettingsService
 {
@@ -19,7 +19,7 @@ class SettingsService
 
     use NormalizesAmounts;
 
-    private const array MEMBERSHIP_KEYS = [
+    private const array OPTIONAL_KEYS = [
         'membership_fee',
         'membership_months',
         'association_name',
@@ -27,6 +27,8 @@ class SettingsService
         'signatory_name',
         'signatory_role',
         'attestation_wording',
+        'register_is_open',
+        'register_text',
     ];
 
     public static function canManage(?User $user): bool
@@ -99,8 +101,21 @@ class SettingsService
         ];
     }
 
+    public function isPublicRegisterOpen(): bool
+    {
+        return (bool) $this->get('register_is_open', config('public_register.is_open'));
+    }
+
     /**
-     * Membership and attestation values are only changed when given.
+     * Explanation shown under the public register.
+     */
+    public function publicRegisterText(): string
+    {
+        return (string) $this->get('register_text', config('public_register.text'));
+    }
+
+    /**
+     * Membership, attestation and register values are only changed when given.
      *
      * @param  array<string, mixed>  $values
      */
@@ -131,6 +146,8 @@ class SettingsService
             'signatory_name' => ['sometimes', 'nullable', 'string', 'max:255'],
             'signatory_role' => ['sometimes', 'nullable', 'string', 'max:255'],
             'attestation_wording' => ['sometimes', 'required', 'string', 'max:3000'],
+            'register_is_open' => ['sometimes', 'required', 'boolean'],
+            'register_text' => ['sometimes', 'required', 'string', 'max:1000'],
         ])->validate();
 
         DB::transaction(function () use ($validated, $editor): void {
@@ -141,7 +158,7 @@ class SettingsService
             $this->put('total_tolerance', (float) $validated['total_tolerance'], $editor);
             $this->put('criteria', array_values($validated['criteria']), $editor);
 
-            foreach (self::MEMBERSHIP_KEYS as $key) {
+            foreach (self::OPTIONAL_KEYS as $key) {
                 if (array_key_exists($key, $validated)) {
                     $this->put($key, $validated[$key], $editor);
                 }

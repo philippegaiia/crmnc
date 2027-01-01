@@ -23,6 +23,9 @@ class CompanyInfolist
                             ->badge()
                             ->state(fn (Company $record): string => $record->isActiveMember() ? 'Adhérent actif' : "Pas d'adhésion active")
                             ->color(fn (string $state): string => $state === 'Adhérent actif' ? 'success' : 'gray'),
+                        TextEntry::make('is_listed_publicly')
+                            ->label('Registre public')
+                            ->formatStateUsing(fn (bool $state): string => $state ? 'Affichée pendant l’adhésion' : 'Non affichée'),
                         TextEntry::make('commercial_status')->label('Statut commercial')->badge()->visible(fn (): bool => CompanyResource::showsInternalDetails()),
                         TextEntry::make('address')
                             ->label('Adresse')

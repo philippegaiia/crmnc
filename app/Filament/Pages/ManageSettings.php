@@ -61,6 +61,8 @@ class ManageSettings extends Page
             'signatory_name' => $association['signatory_name'],
             'signatory_role' => $association['signatory_role'],
             'attestation_wording' => $association['wording'],
+            'register_is_open' => $settings->isPublicRegisterOpen(),
+            'register_text' => $settings->publicRegisterText(),
         ]);
     }
 
@@ -141,6 +143,19 @@ class ManageSettings extends Page
                             ->columnSpanFull(),
                     ])
                     ->columns(2),
+                Section::make('Registre public')
+                    ->description("La page où chacun peut vérifier qu'un produit est enregistré. Tant qu'elle est fermée, seul le personnel de l'association peut la voir.")
+                    ->schema([
+                        Toggle::make('register_is_open')
+                            ->label('Ouvrir le registre au public')
+                            ->helperText("Affiche le nom, la ville, le site web et les produits attestés des adhérents à jour. Prévenez-les avant d'ouvrir."),
+                        Textarea::make('register_text')
+                            ->label('Texte explicatif')
+                            ->helperText("Texte provisoire, à faire valider par l'association.")
+                            ->required()
+                            ->maxLength(1000)
+                            ->rows(4),
+                    ]),
             ]);
     }
 
