@@ -153,9 +153,9 @@ Submission rules:
 
 ### 4.5 Evaluation, derogations and attestations
 
-**formula_evaluations** — formula-version FK, grid version, received/complete/due timestamps, nullable `paused_at`, `total_paused_seconds: unsignedBigInteger [default 0]`, evaluator FK, workflow status, optional decision, decision timestamp/actor and summary. Prototype SLA: 15 calendar days from `complete_at`, excluding time suspended in `en_attente`.
+**formula_evaluations** — formula-version FK, grid version, received/complete/due timestamps, nullable `paused_at`, `total_paused_seconds: unsignedBigInteger [default 0]`, evaluator FK, workflow status, optional decision, decision timestamp/actor and summary. Prototype SLA: 15 calendar days by default (adjustable by an admin in Paramètres, copied onto the evaluation as `sla_days`) from `complete_at`, excluding time suspended in `en_attente`.
 
-When an evaluation enters `en_attente`, store `paused_at`. On resume, add the elapsed suspension to `total_paused_seconds`, clear `paused_at` and recompute `due_at` as `complete_at + 15 calendar days + total_paused_seconds`. The interface displays the accumulated suspension and the current remaining time. Repeated pause/resume transitions must preserve the remaining SLA accurately.
+When an evaluation enters `en_attente`, store `paused_at`. On resume, add the elapsed suspension to `total_paused_seconds`, clear `paused_at` and recompute `due_at` as `complete_at + sla_days calendar days + total_paused_seconds`. The interface displays the accumulated suspension and the current remaining time. Repeated pause/resume transitions must preserve the remaining SLA accurately.
 
 **evaluation_checks** — evaluation FK, criterion, result enum, optional comment and evidence-document FK, evaluator FK and checked timestamp.
 
@@ -242,14 +242,14 @@ Derived outcomes:
 1. **Progressive formula entry.** The generic ingredient and percentage are required first. The adherent may link an existing approved ingredient or create a new laboratory ingredient inline.
 2. **Pending ingredients remain usable in drafts.** They do not make a line ready.
 3. **Formula submission gate.** Submission requires every line to be ready and the percentage rule to pass. Approval of a pending ingredient must update readiness immediately without creating another review.
-4. **Percentage rule.** Every line carries an explicit percentage, water included, and the sum must equal 100.00 ± 0.01 (inclusive). QSP is not used (product-owner decision 2026-11-21, see [formula-explicit-percentages](docs/decisions/formula-explicit-percentages.md)).
+4. **Percentage rule.** Every line carries an explicit percentage, water included, and the sum must equal 100.00 ± 0.01 (inclusive; default tolerance, adjustable by an admin in Paramètres). QSP is not used (product-owner decision 2026-11-21, see [formula-explicit-percentages](docs/decisions/formula-explicit-percentages.md)).
 5. **Freeze.** Submission sets `submitted_at`; line and technical edits are thereafter denied in UI, policies and services. Workflow status changes use dedicated actions.
 6. **Formula acceptance gate.** An evaluation cannot be accepted unless the frozen version remains covered by approvals or active derogations and all required checks are compliant or non-applicable.
 7. **Derogation scope.** `tous_usages` covers only this company’s uses of the laboratory ingredient. Version, line and product scopes cover exactly their selected entity and never leak elsewhere.
 8. **Same-company integrity.** Enforce on forms, services, policies and tests.
 9. **Attestation immutability.** Issuance creates product snapshots and a PDF. Issued attestations cannot be edited or deleted; correction creates a replacement.
 10. **Commercial history.** Every commercial-status change writes a history row through a domain action/observer with actor and reason.
-11. **Evaluation SLA suspension.** Entering `en_attente` pauses the 15-calendar-day clock; resuming preserves the remaining duration, updates the accumulated suspension and exposes it in the evaluation view.
+11. **Evaluation SLA suspension.** Entering `en_attente` pauses the calendar-day clock (15 days by default); resuming preserves the remaining duration, updates the accumulated suspension and exposes it in the evaluation view.
 
 ---
 
