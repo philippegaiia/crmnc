@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Enums\AttestationStatus;
+use Database\Factories\AttestationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -44,6 +46,9 @@ use Illuminate\Validation\ValidationException;
 ])]
 class Attestation extends Model
 {
+    /** @use HasFactory<AttestationFactory> */
+    use HasFactory;
+
     /** @return BelongsTo<Company, $this> */
     public function company(): BelongsTo
     {

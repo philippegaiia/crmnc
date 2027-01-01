@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use Carbon\CarbonImmutable;
+use Database\Factories\AttestationProductFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Validation\ValidationException;
@@ -26,6 +28,9 @@ use Illuminate\Validation\ValidationException;
 #[Fillable(['attestation_id', 'product_id', 'snapshot'])]
 class AttestationProduct extends Model
 {
+    /** @use HasFactory<AttestationProductFactory> */
+    use HasFactory;
+
     /** @return BelongsTo<Attestation, $this> */
     public function attestation(): BelongsTo
     {

@@ -34,11 +34,14 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'linkedin_url',
     'instagram_url',
     'notes_internal',
+    'is_listed_publicly',
 ])]
 class Company extends Model
 {
     /** @use HasFactory<CompanyFactory> */
     use HasFactory, SoftDeletes;
+
+    protected $attributes = ['is_listed_publicly' => true];
 
     /** @return BelongsTo<Country, $this> */
     public function country(): BelongsTo
@@ -133,6 +136,7 @@ class Company extends Model
             'commercial_status' => CompanyCommercialStatus::class,
             'origin' => CompanyOrigin::class,
             'preferred_language' => Language::class,
+            'is_listed_publicly' => 'boolean',
         ];
     }
 }
