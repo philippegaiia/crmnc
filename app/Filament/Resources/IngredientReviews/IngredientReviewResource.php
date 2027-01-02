@@ -47,20 +47,6 @@ class IngredientReviewResource extends Resource
         return parent::getEloquentQuery()->with(['labIngredient.company', 'reviewer', 'submitter']);
     }
 
-    /**
-     * Keep only reviews that are still their ingredient's latest submission, so answered requests leave the open tabs.
-     *
-     * @param  Builder<IngredientReview>  $query
-     * @return Builder<IngredientReview>
-     */
-    public static function scopeToLatestReviews(Builder $query): Builder
-    {
-        return $query->whereIn(
-            $query->getModel()->getQualifiedKeyName(),
-            IngredientReview::query()->selectRaw('max(id)')->groupBy('lab_ingredient_id'),
-        );
-    }
-
     public static function getRelations(): array
     {
         return [];

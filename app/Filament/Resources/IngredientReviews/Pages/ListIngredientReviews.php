@@ -5,6 +5,7 @@ namespace App\Filament\Resources\IngredientReviews\Pages;
 use App\Enums\IngredientReviewStatus;
 use App\Filament\Resources\IngredientReviews\IngredientReviewResource;
 use App\Models\IngredientReview;
+use App\Services\FollowUpService;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Database\Eloquent\Builder;
@@ -36,7 +37,7 @@ class ListIngredientReviews extends ListRecords
         $scope = function (Builder $query) use ($status, $latestOnly): Builder {
             $query->where('status', $status);
 
-            return $latestOnly ? IngredientReviewResource::scopeToLatestReviews($query) : $query;
+            return $latestOnly ? app(FollowUpService::class)->latestReviews($query) : $query;
         };
 
         return Tab::make($label)

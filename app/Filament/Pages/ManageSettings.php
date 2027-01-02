@@ -63,6 +63,7 @@ class ManageSettings extends Page
             'attestation_wording' => $association['wording'],
             'register_is_open' => $settings->isPublicRegisterOpen(),
             'register_text' => $settings->publicRegisterText(),
+            'alert_days' => $settings->alertDays(),
         ]);
     }
 
@@ -127,6 +128,17 @@ class ManageSettings extends Page
                             ->required(),
                     ])
                     ->columns(2),
+                Section::make('Suivi')
+                    ->schema([
+                        TextInput::make('alert_days')
+                            ->label('Alerter avant une échéance')
+                            ->helperText("S'applique aux adhésions à renouveler, aux approbations, aux documents et aux dérogations. Ce qui vient d'expirer reste affiché pendant la même durée.")
+                            ->integer()
+                            ->minValue(1)
+                            ->maxValue(365)
+                            ->suffix('jours')
+                            ->required(),
+                    ]),
                 Section::make('Attestations')
                     ->description("L'adresse et le signataire sont nécessaires pour émettre une attestation. Celles déjà émises ne changent pas.")
                     ->schema([

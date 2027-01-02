@@ -12,6 +12,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * @property ProductCommercialStatus $commercial_status
+ */
 #[Fillable(['company_id', 'product_category_id', 'name', 'brand', 'white_label_client', 'current_formula_version_id', 'commercial_status', 'notes'])]
 class Product extends Model
 {

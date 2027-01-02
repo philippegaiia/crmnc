@@ -5,6 +5,8 @@ namespace App\Filament\Resources\LabIngredients\Tables;
 use App\Enums\LabIngredientStatus;
 use App\Models\LabIngredient;
 use App\Services\LabIngredientStatusService;
+use App\Services\ParisCalendar;
+use Carbon\CarbonInterface;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -18,7 +20,7 @@ class LabIngredientsTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['latestReview', 'documents']))
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['latestReview', 'documents', 'expiringDocuments']))
             ->columns([
                 TextColumn::make('company.legal_name')->label('Société')->searchable()->sortable(),
                 TextColumn::make('ingredientRef.display_name')->label('Ingrédient générique')->searchable()->sortable(),
@@ -49,6 +51,12 @@ class LabIngredientsTable
                     ->description(fn (LabIngredient $record): ?string => app(LabIngredientStatusService::class)->hasChangedSinceApproval($record)
                         ? 'Modifié depuis l\'approbation : à soumettre de nouveau'
                         : null),
+                TextColumn::make('next_deadline')
+                    ->label('Prochaine échéance')
+                    ->state(fn (LabIngredient $record): ?CarbonInterface => $record->nextDeadline())
+                    ->date('d/m/Y')
+                    ->color(fn (LabIngredient $record): ?string => $record->nextDeadline()?->lessThan(ParisCalendar::today()) === true ? 'danger' : null)
+                    ->placeholder('-'),
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()

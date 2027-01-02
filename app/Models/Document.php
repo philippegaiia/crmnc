@@ -8,10 +8,12 @@ use App\Enums\DocumentType;
 use App\Enums\IngredientReviewStatus;
 use Database\Factories\DocumentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
@@ -62,6 +64,27 @@ class Document extends Model
     public function replacedDocument(): BelongsTo
     {
         return $this->belongsTo(self::class, 'replaces_id');
+    }
+
+    /**
+     * Leave out documents replaced explicitly, or by one of the same kind and issuer, for the same record, that is valid longer.
+     *
+     * @param  Builder<Document>  $query
+     * @return Builder<Document>
+     */
+    public function scopeNotReplaced(Builder $query): Builder
+    {
+        return $query->whereNotExists(fn (QueryBuilder $newer): QueryBuilder => $newer
+            ->from('documents', 'newer')
+            ->whereColumn('newer.documentable_type', 'documents.documentable_type')
+            ->whereColumn('newer.documentable_id', 'documents.documentable_id')
+            ->where(fn (QueryBuilder $replacing): QueryBuilder => $replacing
+                ->whereColumn('newer.replaces_id', 'documents.id')
+                ->orWhere(fn (QueryBuilder $longer): QueryBuilder => $longer
+                    ->whereColumn('newer.type', 'documents.type')
+                    ->whereRaw("COALESCE(newer.issuer, '') = COALESCE(documents.issuer, '')")
+                    ->whereColumn('newer.valid_until', '>', 'documents.valid_until')
+                    ->where('newer.control_status', '!=', DocumentControlStatus::Refused))));
     }
 
     /** @return array<string, string> */

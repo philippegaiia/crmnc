@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 /**
- * Values an administrator can change without touching the code; the defaults are in config/evaluation.php, config/membership.php and config/public_register.php.
+ * Values an administrator can change without touching the code; the defaults are in config/evaluation.php, config/membership.php, config/public_register.php and config/follow_up.php.
  */
 class SettingsService
 {
@@ -29,6 +29,7 @@ class SettingsService
         'attestation_wording',
         'register_is_open',
         'register_text',
+        'alert_days',
     ];
 
     public static function canManage(?User $user): bool
@@ -115,7 +116,15 @@ class SettingsService
     }
 
     /**
-     * Membership, attestation and register values are only changed when given.
+     * How many days before an end date the follow-up lists show it.
+     */
+    public function alertDays(): int
+    {
+        return (int) $this->get('alert_days', config('follow_up.alert_days'));
+    }
+
+    /**
+     * Membership, attestation, register and alert values are only changed when given.
      *
      * @param  array<string, mixed>  $values
      */
@@ -148,6 +157,7 @@ class SettingsService
             'attestation_wording' => ['sometimes', 'required', 'string', 'max:3000'],
             'register_is_open' => ['sometimes', 'required', 'boolean'],
             'register_text' => ['sometimes', 'required', 'string', 'max:1000'],
+            'alert_days' => ['sometimes', 'required', 'integer', 'min:1', 'max:365'],
         ])->validate();
 
         DB::transaction(function () use ($validated, $editor): void {

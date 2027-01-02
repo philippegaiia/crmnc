@@ -34,6 +34,11 @@ class MembershipPaymentStatusService
         return max(0, $this->netCents($membership) - $this->dueCents($membership));
     }
 
+    public function remainingCents(Membership $membership): int
+    {
+        return max(0, $this->dueCents($membership) - $this->netCents($membership));
+    }
+
     private function dueCents(Membership $membership): int
     {
         return (int) round((float) $membership->amount_due * 100);

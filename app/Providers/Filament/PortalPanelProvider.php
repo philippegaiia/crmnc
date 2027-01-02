@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Portal\Widgets\MemberOverview;
 use App\Filament\Resources\Attestations\AttestationResource;
 use App\Filament\Resources\Companies\CompanyResource;
 use App\Filament\Resources\Contacts\ContactResource;
@@ -53,6 +54,7 @@ class PortalPanelProvider extends PanelProvider
             ])
             ->widgets([
                 AccountWidget::class,
+                MemberOverview::class,
             ])
             ->middleware([
                 EncryptCookies::class,

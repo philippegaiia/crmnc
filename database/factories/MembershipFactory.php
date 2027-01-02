@@ -35,4 +35,14 @@ class MembershipFactory extends Factory
             'activated_by' => User::factory()->gestionnaire(),
         ]);
     }
+
+    public function terminated(): static
+    {
+        return $this->state(fn (): array => [
+            'status' => MembershipStatus::Terminated,
+            'terminated_on' => ParisCalendar::today(),
+            'terminated_by' => User::factory()->gestionnaire(),
+            'termination_reason' => 'Départ',
+        ]);
+    }
 }

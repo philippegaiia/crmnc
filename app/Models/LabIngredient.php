@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Enums\IngredientReviewDecision;
 use App\Enums\IngredientReviewStatus;
 use App\Enums\OrganicCertificationStatus;
+use Carbon\CarbonInterface;
 use Database\Factories\LabIngredientFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -65,6 +67,29 @@ class LabIngredient extends Model
     public function documents(): MorphMany
     {
         return $this->morphMany(Document::class, 'documentable');
+    }
+
+    /**
+     * Documents with an end date that no longer one replaces.
+     *
+     * @return MorphMany<Document, $this>
+     */
+    public function expiringDocuments(): MorphMany
+    {
+        return $this->documents()->whereNotNull('valid_until')->notReplaced();
+    }
+
+    /**
+     * First end date of the approval in force or of a document.
+     */
+    public function nextDeadline(): ?CarbonInterface
+    {
+        $review = $this->latestReview;
+
+        return collect([
+            $review?->decision === IngredientReviewDecision::Approved ? $review->valid_until : null,
+            ...$this->expiringDocuments->pluck('valid_until'),
+        ])->filter()->min();
     }
 
     /** @return HasMany<Derogation, $this> */

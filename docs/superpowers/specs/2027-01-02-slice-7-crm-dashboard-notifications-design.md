@@ -107,7 +107,7 @@ No new screens for these: tabs with counters on the existing lists.
 - **À renouveler:** the membership is active, ends within the alert period, and the company has no later one. One that ended during the last alert period without a renewal also stays listed, so a late renewal doesn't vanish.
 - **Solde à régler:** pending or active, with less received than due.
 - **Attestation à préparer:** active today, at least one eligible product, and no attestation in force for that membership.
-- **Échéance proche:** an approval or document (ingredients), or a derogation, that ends within the alert period. Documents replaced by a newer one are ignored.
+- **Échéance proche:** an approval or document (ingredients), or a derogation, that ends within the alert period. What ended during the last alert period stays listed, as for memberships. A document is ignored when another of the same kind and issuer is valid longer, and a derogation when a longer one covers the same use.
 
 **New setting in Paramètres:** « Alerter avant une échéance », in days. Default 60, from 1 to 365. It drives all the lists above.
 

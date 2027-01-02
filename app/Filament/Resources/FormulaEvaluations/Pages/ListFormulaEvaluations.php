@@ -3,14 +3,17 @@
 namespace App\Filament\Resources\FormulaEvaluations\Pages;
 
 use App\Enums\EvaluationStatus;
+use App\Filament\Concerns\HasFollowUpTabs;
 use App\Filament\Resources\FormulaEvaluations\FormulaEvaluationResource;
-use App\Models\FormulaEvaluation;
+use App\Services\FollowUpService;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Database\Eloquent\Builder;
 
 class ListFormulaEvaluations extends ListRecords
 {
+    use HasFollowUpTabs;
+
     protected static string $resource = FormulaEvaluationResource::class;
 
     /**
@@ -18,22 +21,19 @@ class ListFormulaEvaluations extends ListRecords
      */
     public function getTabs(): array
     {
+        $followUp = app(FollowUpService::class);
+
         return [
-            'to_check' => $this->statusTab('À contrôler', [EvaluationStatus::ToCheck, EvaluationStatus::Incomplete]),
-            'under_study' => $this->statusTab('En étude', [EvaluationStatus::UnderStudy]),
-            'waiting' => $this->statusTab('En attente', [EvaluationStatus::Waiting]),
-            'decided' => $this->statusTab('Décidées', [EvaluationStatus::Decided]),
+            'to_check' => $this->followUpTab('À contrôler', $followUp->evaluationsToCheck(...), 'warning'),
+            'incomplete' => $this->followUpTab('Incomplètes', $followUp->incompleteEvaluations(...), 'danger'),
+            'under_study' => $this->followUpTab('En étude', $followUp->evaluationsUnderStudy(...), 'info'),
+            'waiting' => $this->statusTab('En attente', EvaluationStatus::Waiting),
+            'decided' => $this->statusTab('Décidées', EvaluationStatus::Decided),
         ];
     }
 
-    /**
-     * @param  list<EvaluationStatus>  $statuses
-     */
-    private function statusTab(string $label, array $statuses): Tab
+    private function statusTab(string $label, EvaluationStatus $status): Tab
     {
-        return Tab::make($label)
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereIn('workflow_status', $statuses))
-            ->badge(fn (): int => FormulaEvaluation::query()->whereIn('workflow_status', $statuses)->count())
-            ->badgeColor($statuses[0]->getColor());
+        return $this->followUpTab($label, fn (Builder $query): Builder => $query->where('workflow_status', $status), $status->getColor());
     }
 }
