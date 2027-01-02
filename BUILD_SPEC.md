@@ -331,16 +331,18 @@ From the company, an authorized internal user chooses the eligible products for 
 
 ### Required views/widgets
 
-- Companies: all, pipeline, active members, Spain 2026.
+- Companies: all, prospects, active members, former members, Spain (country or language).
 - Ingredient reviews: submitted, under review, information requested, decided.
-- Evaluations: in progress by due date, suspended, decided.
-- Memberships: renewals due within 60 days.
-- Documents and derogations: expirations within 60 days.
+- Evaluations: to check, incomplete, in progress by due date, suspended, decided.
+- Memberships: pending, renewals due within the alert period, balances to settle.
+- Ingredients (approvals and documents) and derogations: expirations within the alert period.
+- The alert period is 60 days by default, adjustable by an admin in Paramètres from 1 to 365; what ended within the same period stays listed.
 - Draft formulas with generic ingredients not yet linked to laboratory ingredients.
-- Incomplete dossiers, including evaluations marked incomplete and submissions blocked by missing required evidence.
+- Incomplete dossiers: evaluations marked incomplete. A submission without the required evidence is refused on the spot, so it never reaches a list.
 - Attestations to prepare: active memberships with technically eligible products and no attestation currently issued for that membership.
 - Overdue follow-ups and tasks from activities.
-- Dashboard: company statuses, pending ingredient reviews, active evaluations, renewals and recent activities.
+- Staff dashboard (each role sees its own work): late tasks, renewals, balances, attestations to prepare, pending ingredient reviews, active evaluations, derogations ending soon, next tasks, recent activities and prospects by status.
+- Member dashboard: membership, current attestation, what is expected from the member, and a plain status for each product.
 
 ---
 
@@ -374,7 +376,7 @@ Membership/payment derivation, eligible-product selection, immutable snapshots, 
 
 ### Slice 7 — Operational CRM and demo polish
 
-Activities, required views, widgets, French notification templates through the log mailer, French seed narrative and final end-to-end tests. Store each recipient's preferred language, but the prototype deliberately sends French templates only; translated templates are deferred.
+Activities, required views, widgets, messages in a bell in both panels, the same French messages by email behind `FEATURE_EMAILS` (log mailer until a provider is chosen), French seed narrative and final end-to-end tests. Store each recipient's preferred language, but the prototype deliberately sends French templates only; translated templates are deferred.
 
 Each slice must be independently testable and committed before the next slice starts.
 
@@ -533,7 +535,7 @@ Additional controlled backed values:
 
 ## 13. Explicit prototype exclusions
 
-- real email delivery;
+- real email delivery (`FEATURE_EMAILS=false`), and with it automatic reminders and acknowledgements of receipt;
 - notification translations beyond the French prototype templates; recipient language remains stored for future use;
 - payment gateway and bank reconciliation;
 - automatic export of the public register to the WordPress website (the register itself is built: see `docs/superpowers/specs/2027-01-01-public-register-design.md`);

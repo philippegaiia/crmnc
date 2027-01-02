@@ -121,7 +121,7 @@ _Code_: `Supplier`
 
 **Composant INCI**:
 Décomposition facultative d'un ingrédient du laboratoire en plusieurs noms INCI avec concentrations, utile pour les mélanges commerciaux.
-_Code_: à venir (modèle non encore implémenté)
+_Code_: aucun (non construit)
 
 ## Revue et validation des ingrédients
 
@@ -164,6 +164,15 @@ _Code_: `EvaluationCheck`
 Version du cahier des charges définissant les critères et pièces exigés par catégorie de produit.
 _Avoid_: Checklist, référentiel de validation
 _Code_: critères et version dans `SettingsService`
+
+**Échéance proche**:
+Date de fin (adhésion, approbation, document ou dérogation) située dans la période d'alerte choisie dans Paramètres, avant ou après aujourd'hui, et que rien ne prolonge.
+_Code_: `FollowUpService`, `SettingsService::alertDays()`
+
+**Message**:
+Phrase courte affichée dans la cloche, avec un lien vers le dossier ; le même texte part par e-mail quand les e-mails sont activés. Il ne reprend jamais un commentaire du comité.
+_Avoid_: Alerte
+_Code_: `FollowUpNotifier`, `FollowUpNotification`
 
 **Délai d'étude**:
 Règle des 15 jours encadrant l'évaluation, suspendue pendant une demande d'information et reprise avec le délai restant.
