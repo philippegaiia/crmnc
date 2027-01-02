@@ -41,20 +41,21 @@ class ViewAttestation extends ViewRecord
                         && $this->userCan('replace', $this->attestation())
                         && $this->canBeAttested($this->attestation()->membership))
                     ->modalWidth(Width::TwoExtraLarge)
-                    ->modalDescription(fn (): string => $this->unpaidWarning($this->attestation()->membership).$this->droppedProductsWarning()."Une nouvelle attestation sera émise avec les données actuelles et un nouveau numéro. L'adhérent ne pourra plus télécharger {$this->attestation()->number}.")
+                    ->modalDescription(fn (): string => $this->missingSettingsNotice() ?? $this->unpaidWarning($this->attestation()->membership).$this->droppedProductsWarning().$this->missingProductsNotice()."Une nouvelle attestation sera émise avec les données actuelles et un nouveau numéro. L'adhérent ne pourra plus télécharger {$this->attestation()->number}.")
                     ->modalSubmitActionLabel("Remplacer l'attestation")
-                    ->schema(fn (): array => [
+                    ->modalSubmitAction($this->submitWhenPrintable(...))
+                    ->schema(fn (): array => ! $this->canPrintAttestations() ? [] : [
                         $this->attestedProductsField(
                             $this->attestation()->membership,
                             array_values($this->attestation()->products->map(fn (AttestationProduct $line): int => $line->product_id)->all()),
                         ),
                         Textarea::make('replacement_reason')->label('Motif')->helperText("L'adhérent verra ce motif.")->required()->maxLength(5000)->rows(3),
                     ])
-                    ->extraModalFooterActions([$this->previewAttestationAction(fn () => $this->attestation()->membership)])
+                    ->extraModalFooterActions([$this->previewAttestationAction(fn () => $this->attestation()->membership), $this->openSettingsAction()])
                     ->action(function (array $data, Action $action, AttestationIssuanceService $attestations): void {
                         $issued = null;
                         $this->runModalServiceAction($action, function (User $user) use ($attestations, $data, &$issued): void {
-                            $issued = $attestations->replace($this->attestation(), $user, (array) $data['product_ids'], (string) $data['replacement_reason']);
+                            $issued = $attestations->replace($this->attestation(), $user, (array) ($data['product_ids'] ?? []), (string) ($data['replacement_reason'] ?? ''));
                         }, 'Attestation remplacée');
                         $this->openAttestation($action, $issued);
                     }),
@@ -89,6 +90,16 @@ class ViewAttestation extends ViewRecord
 
         return $dropped->isEmpty() ? '' : "Ces produits ne sont plus éligibles et n'y figureront plus : "
             .$dropped->map(fn (AttestationProduct $line): string => $line->snapshot['name'])->implode(', ').'. ';
+    }
+
+    private function missingProductsNotice(): string
+    {
+        $company = $this->attestation()->membership?->company;
+        $missing = $company === null
+            ? collect()
+            : app(AttestationIssuanceService::class)->eligibleProducts($company)->whereNotIn('id', $this->attestation()->products->pluck('product_id'));
+
+        return $missing->isEmpty() ? '' : "Produits acceptés qui n'y figurent pas encore, à cocher pour les ajouter : ".$missing->implode('name', ', ').'. ';
     }
 
     private function isInForce(): bool

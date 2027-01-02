@@ -170,6 +170,21 @@ it('lists a white-label product under its brand, without anything that leads to 
         ->and(($this->products)())->toHaveCount(2);
 });
 
+it('says that a white-label product has a derogation, but never until when', function (?string $expiresAt) {
+    $membership = ($this->member)();
+    $derogation = ($this->derogation)(['is_permanent' => $expiresAt === null, 'expires_at' => $expiresAt]);
+    ($this->attest)($membership, [], $derogation);
+    ($this->attest)($membership, ['name' => 'Baume doux', 'brand' => 'Marque du client', 'white_label_client' => 'Client SA'], $derogation);
+
+    [$brand, $maker] = collect(($this->entries)())->sortBy(fn (RegisterEntry $entry): bool => $entry->isMember)->values()->all();
+
+    // The same end date, or the same « permanente », on the maker's entry would give the maker away.
+    expect($brand->products[0]->derogationLabel())->toBe('Dérogation')
+        ->and($brand->products[0]->derogationUntil)->toBeNull()
+        ->and(serialize($brand))->not->toContain('2027-09-30')
+        ->and($maker->products[0]->derogationLabel())->toBe($expiresAt === null ? 'Dérogation permanente' : 'Dérogation jusqu’au 30 septembre 2027');
+})->with(['dated' => ['2027-09-30'], 'permanent' => [null]]);
+
 it('treats a product as white label as soon as a client is recorded, even after the attestation', function () {
     ($this->attest)(($this->member)())->product->update(['white_label_client' => 'Client SA']);
 

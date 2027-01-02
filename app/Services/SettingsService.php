@@ -102,6 +102,16 @@ class SettingsService
         ];
     }
 
+    /**
+     * Whether everything an attestation must print about the association is filled in.
+     */
+    public function canPrintAttestations(): bool
+    {
+        $association = $this->association();
+
+        return $association['address'] !== null && $association['signatory_name'] !== null && $association['signatory_role'] !== null;
+    }
+
     public function isPublicRegisterOpen(): bool
     {
         return (bool) $this->get('register_is_open', config('public_register.is_open'));

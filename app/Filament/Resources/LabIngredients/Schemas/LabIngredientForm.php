@@ -77,19 +77,7 @@ class LabIngredientForm
                                 ->first()
                                 ?->organic_eligibility
                                 ?->getLabel() ?? 'À déterminer'),
-                        Select::make('organic_certification_status')
-                            ->label('Statut biologique de la matière')
-                            ->options(OrganicCertificationStatus::class)
-                            ->default(OrganicCertificationStatus::Unknown)
-                            ->required(),
-                        TextInput::make('organic_content_percentage')
-                            ->label('Part biologique certifiée')
-                            ->numeric()
-                            ->minValue(0)
-                            ->maxValue(100)
-                            ->step(0.01)
-                            ->suffix('%')
-                            ->helperText('Valeur issue du certificat ou de la fiche fournisseur. Elle servira au futur calcul de la formule.'),
+                        ...self::organicFields(),
                     ])
                     ->columns(2)
                     ->columnSpanFull(),
@@ -115,6 +103,33 @@ class LabIngredientForm
                     ])
                     ->columnSpanFull(),
             ]);
+    }
+
+    /**
+     * Organic status of the commercial material, shared by the ingredient form and the formula builder's inline creation.
+     *
+     * The inline form submits at once, so nothing is preselected there: the evaluator must get a deliberate answer.
+     *
+     * @return array<Component>
+     */
+    public static function organicFields(bool $isPreselected = true): array
+    {
+        return [
+            Select::make('organic_certification_status')
+                ->label('Statut biologique de la matière')
+                ->options(OrganicCertificationStatus::class)
+                ->default($isPreselected ? OrganicCertificationStatus::Unknown : null)
+                ->helperText($isPreselected ? null : 'Choisissez « À déterminer » si vous n\'avez pas encore le justificatif.')
+                ->required(),
+            TextInput::make('organic_content_percentage')
+                ->label('Part biologique certifiée')
+                ->numeric()
+                ->minValue(0)
+                ->maxValue(100)
+                ->step(0.01)
+                ->suffix('%')
+                ->helperText('Valeur issue du certificat ou de la fiche fournisseur. Elle servira au futur calcul de la formule.'),
+        ];
     }
 
     /**

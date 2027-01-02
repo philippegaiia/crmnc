@@ -50,7 +50,7 @@ Consequences staff should know:
 | Link to the member's website | company; only `http` and `https` links |
 | Attestation end date | attestation |
 | Product name and brand | attestation snapshot, so the page matches the PDF |
-| « Dérogation jusqu'au … » or « Dérogation permanente » | attestation snapshot, earliest end date |
+| « Dérogation jusqu'au … » or « Dérogation permanente »; only « Dérogation » for a white-label product | attestation snapshot, earliest end date |
 
 **Never shown:** street address, phone, e-mail, contacts, notes, commercial status, payments, attestation number or PDF, formula codes, ingredients, and the reason or conditions of a derogation.
 
@@ -60,7 +60,7 @@ The brand on a white-label product is usually the client's, so listing it under 
 
 So a product with a white-label client is listed under **its brand**, as a separate entry with « Fabriqué par un adhérent de l'association ». The maker's name, town and website are not in the page, and the client's name field is never shown.
 
-Added while building: this entry shows no attestation end date. The maker's own entry has the same date, so the two could be matched. A client recorded after the attestation also counts, which protects the maker without waiting for a new attestation. One product with a client is enough to keep the company's whole brand apart.
+Added while building: this entry shows no attestation end date. The maker's own entry has the same date, so the two could be matched. For the same reason it says that there is a derogation, but never until when or that it is permanent. A client recorded after the attestation also counts, which protects the maker without waiting for a new attestation. One product with a client is enough to keep the company's whole brand apart.
 
 ## The page
 

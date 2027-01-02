@@ -92,6 +92,41 @@ it('issues from the company page and keeps the dialog open when refused', functi
     $manager()->assertCanSeeTableRecords(Attestation::query()->get())->assertActionHidden(TestAction::make('issueAttestation')->table());
 });
 
+it('says what is missing as soon as the dialog opens, instead of after the last click', function (string $role, bool $canOpenSettings) {
+    $attestation = ($this->issued)();
+    $other = Membership::factory()->active()->create();
+    $settings = app(SettingsService::class);
+    $settings->update(['sla_days' => 15, 'total_tolerance' => 0.01, 'criteria' => $settings->criteria(), 'signatory_name' => null], User::factory()->admin()->create());
+    ($this->actAs)(User::factory()->{$role}()->create());
+
+    foreach ([[ViewMembership::class, $other, 'issueAttestation', "Émettre l'attestation"], [ViewAttestation::class, $attestation, 'replaceAttestation', "Remplacer l'attestation"]] as [$page, $record, $action, $button]) {
+        $dialog = livewire($page, ['record' => $record->getKey()])
+            ->mountAction($action)
+            ->assertMountedActionModalSee("l'adresse de l'association et le signataire")
+            ->assertMountedActionModalDontSee($button)
+            ->assertMountedActionModalDontSee('Aperçu PDF')
+            ->assertMountedActionModalDontSee('Produits éligibles');
+
+        $canOpenSettings
+            ? $dialog->assertMountedActionModalSee('Ouvrir Paramètres')
+            : $dialog->assertMountedActionModalSee('Demandez à un administrateur')->assertMountedActionModalDontSee('Ouvrir Paramètres');
+    }
+})->with(['manager' => ['gestionnaire', false], 'admin' => ['admin', true]]);
+
+it('names the accepted products an attestation does not list yet when replacing it', function () {
+    $attestation = ($this->issued)();
+    ($this->actAs)($this->manager);
+    livewire(ViewAttestation::class, ['record' => $attestation->getKey()])
+        ->mountAction('replaceAttestation')
+        ->assertMountedActionModalDontSee("n'y figurent pas encore");
+
+    $this->product->replicate()->fill(['name' => 'Savon nouveau'])->save();
+    livewire(ViewAttestation::class, ['record' => $attestation->getKey()])
+        ->mountAction('replaceAttestation')
+        ->assertMountedActionModalSee("Produits acceptés qui n'y figurent pas encore, à cocher pour les ajouter : Savon nouveau.")
+        ->assertSchemaStateSet(['product_ids' => [$this->product->getKey()]]);
+});
+
 it('replaces, then revokes', function () {
     $first = ($this->issued)();
     $this->product->update(['name' => 'Savon très doux']);

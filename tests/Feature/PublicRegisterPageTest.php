@@ -125,7 +125,7 @@ it('reveals nothing private in the page or in the data sent to the browser', fun
     Contact::factory()->for($membership->company)->create(['first_name' => 'PRIVE-prenom', 'last_name' => 'PRIVE-nom', 'email' => 'PRIVE@contact.test', 'phone' => 'PRIVE-mobile']);
     Payment::factory()->for($membership)->create(['reference' => 'PRIVE-paiement']);
     $ingredient = LabIngredient::factory()->for($membership->company)->create(['commercial_name' => 'PRIVE-ingredient']);
-    $derogation = Derogation::factory()->for($ingredient)->create(['reason' => 'PRIVE-motif', 'conditions' => 'PRIVE-conditions']);
+    $derogation = Derogation::factory()->for($ingredient)->create(['reason' => 'PRIVE-motif', 'conditions' => 'PRIVE-conditions', 'is_permanent' => false, 'expires_at' => '2027-09-30']);
     $line = ($this->attest)($membership, ['name' => 'Savon', 'brand' => 'Marque blanche', 'white_label_client' => 'PRIVE-client', 'notes' => 'PRIVE-produit'], $derogation);
 
     $page = $this->get('/registre')->assertOk();
@@ -134,6 +134,8 @@ it('reveals nothing private in the page or in the data sent to the browser', fun
     foreach ([$page, $typed] as $response) {
         expect((string) $response->getContent())
             ->toContain('Marque blanche')
+            ->toMatch('/rogation<.{1,2}span>/')
+            ->not->toContain('30 septembre 2027')
             ->not->toContain('PRIVE')
             ->not->toContain($line->attestation->number)
             ->not->toContain('F-'.$line->product_id);

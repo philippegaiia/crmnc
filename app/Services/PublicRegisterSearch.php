@@ -104,6 +104,7 @@ class PublicRegisterSearch
         $validity = $until === null || $derogationEndsFirst ? '' : ' jusqu’au '.self::date($until);
         $derogation = match (true) {
             ! $product->hasDerogation => '',
+            $product->isDerogationPeriodHidden => ', avec une dérogation',
             $derogationEndsFirst => ' avec une dérogation jusqu’au '.self::date($product->derogationUntil),
             $product->derogationUntil === null => ', avec une dérogation permanente',
             default => ', avec une dérogation',

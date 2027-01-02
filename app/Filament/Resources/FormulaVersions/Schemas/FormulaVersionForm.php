@@ -88,6 +88,7 @@ class FormulaVersionForm
                                         TextInput::make('commercial_name')->label('Nom commercial')->required()->maxLength(255),
                                         TextInput::make('supplier_reference')->label('Référence fournisseur')->maxLength(255),
                                         TextInput::make('grade')->label('Grade')->maxLength(255),
+                                        ...LabIngredientForm::organicFields(isPreselected: false),
                                         Textarea::make('notes')->label('Notes')->columnSpanFull(),
                                         Repeater::make('documents')
                                             ->label('Documents justificatifs')

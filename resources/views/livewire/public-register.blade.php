@@ -82,7 +82,7 @@
                                         @endif
                                     </div>
                                     @if ($product->hasDerogation)
-                                        <span class="shrink-0 pt-0.5 text-[15px] text-ochre md:text-right">{{ $product->derogationUntil === null ? 'Dérogation permanente' : 'Dérogation jusqu’au '.$frenchDate($product->derogationUntil) }}</span>
+                                        <span class="shrink-0 pt-0.5 text-[15px] text-ochre md:text-right">{{ $product->derogationLabel() }}</span>
                                     @endif
                                 </li>
                             @endforeach

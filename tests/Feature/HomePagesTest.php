@@ -11,6 +11,7 @@ use App\Filament\Widgets\MyNextTasks;
 use App\Filament\Widgets\ProspectsOverview;
 use App\Filament\Widgets\RecentActivities;
 use App\Models\Activity;
+use App\Models\Attestation;
 use App\Models\Company;
 use App\Models\Formula;
 use App\Models\FormulaVersion;
@@ -61,8 +62,8 @@ it('counts what the association has to do and links to the matching lists', func
     $this->actingAs(($this->account)('ines@crmnc.test'));
 
     livewire(ManagerAttention::class)
-        ->assertSeeInOrder(['Tâches en retard', '1', 'Adhésions à renouveler', '1', 'Soldes à régler', '1', 'Attestations à préparer', '1'])
-        ->assertSeeHtml(['?tab=late', '?tab=renewals', '?tab=unpaid', '?tab=to_attest']);
+        ->assertSeeInOrder(['Tâches en retard', '1', 'Adhésions à renouveler', '1', 'Soldes à régler', '1', 'Attestations à préparer', '1', 'Attestations à compléter', '0'])
+        ->assertSeeHtml(['?tab=late', '?tab=renewals', '?tab=unpaid', '?tab=to_attest', '?tab=to_complete']);
     livewire(ProspectsOverview::class)
         ->assertSeeInOrder(["Demande d'information", '1', 'Prospect qualifié', '0', 'Dossier envoyé', '1', 'Relance', '0']);
     livewire(MyNextTasks::class)
@@ -282,13 +283,15 @@ it('does not run more queries when there are more products', function () {
         return count(DB::getQueryLog());
     };
     $lists = fn () => app(FollowUpService::class)->attestationsToPrepare(Membership::query())->count();
+    $incomplete = fn () => app(FollowUpService::class)->attestationsToComplete(Attestation::query())->count();
     $home = fn () => ($this->home)($company);
-    [$listsBefore, $homeBefore] = [$count($lists), $count($home)];
+    Attestation::factory()->for($company->memberships()->sole())->create();
+    [$listsBefore, $incompleteBefore, $homeBefore] = [$count($lists), $count($incomplete), $count($home)];
 
     $product = $company->products()->sole();
     foreach (range(1, 15) as $number) {
         $product->replicate()->fill(['name' => "Huile {$number}"])->save();
     }
 
-    expect($count($lists))->toBeLessThanOrEqual($listsBefore)->and($count($home))->toBeLessThanOrEqual($homeBefore);
+    expect($count($lists))->toBeLessThanOrEqual($listsBefore)->and($count($incomplete))->toBeLessThanOrEqual($incompleteBefore)->and($count($home))->toBeLessThanOrEqual($homeBefore);
 });

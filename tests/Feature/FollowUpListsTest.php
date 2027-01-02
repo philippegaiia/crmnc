@@ -8,8 +8,10 @@ use App\Enums\FormulaVersionStatus;
 use App\Enums\IngredientReviewDecision;
 use App\Enums\IngredientReviewStatus;
 use App\Enums\PaymentType;
+use App\Enums\ProductCommercialStatus;
 use App\Filament\Pages\ManageSettings;
 use App\Filament\Resources\Activities\Pages\ListActivities;
+use App\Filament\Resources\Attestations\Pages\ListAttestations;
 use App\Filament\Resources\Companies\Pages\ListCompanies;
 use App\Filament\Resources\Derogations\Pages\ListDerogations;
 use App\Filament\Resources\FormulaEvaluations\Pages\ListFormulaEvaluations;
@@ -30,6 +32,7 @@ use App\Models\LabIngredient;
 use App\Models\Membership;
 use App\Models\Payment;
 use App\Models\User;
+use App\Services\AttestationIssuanceService;
 use App\Services\FollowUpService;
 use App\Services\SettingsService;
 use Database\Seeders\DemoSeeder;
@@ -97,6 +100,35 @@ it('lists the attestations to prepare only when something can be attested', func
 
     Attestation::factory()->create(['membership_id' => $ready->getKey(), 'company_id' => $ready->company_id]);
     expect(($this->names)('attestationsToPrepare', Membership::class))->toBe([]);
+});
+
+it('lists the attestations that miss an accepted product', function () {
+    config()->set('demo.password', 'mot-de-passe');
+    $this->seed(DemoSeeder::class);
+    $company = Company::query()->where('legal_name', 'Savonnerie des Alpilles')->sole();
+    $attestation = $company->memberships()->coveringToday()->sole()->attestations()->sole();
+    $listed = fn (): array => ($this->names)('attestationsToComplete', Attestation::class);
+    expect($listed())->toBe([]);
+
+    $product = $company->products()->where('name', 'Savon au miel')->sole()->replicate()->fill(['name' => 'Savon nouveau']);
+    $product->save();
+    expect($listed())->toBe([$attestation->getKey()]);
+
+    // Withdrawn from sale: nothing to add any more.
+    $product->update(['commercial_status' => ProductCommercialStatus::Retire]);
+    expect($listed())->toBe([]);
+
+    $product->update(['commercial_status' => ProductCommercialStatus::Commercialise]);
+    $manager = User::query()->where('email', 'ines@crmnc.test')->sole();
+    config(['membership.association_address' => '1 rue de la Paix', 'membership.signatory_name' => 'Signataire', 'membership.signatory_role' => 'Présidence']);
+    app(AttestationIssuanceService::class)->replace($attestation, $manager, $company->products()->pluck('id')->all(), 'Ajout');
+    expect($listed())->toBe([]);
+
+    // An attestation of a past membership is never listed, nor one of a deleted company.
+    $product->replicate()->fill(['name' => 'Savon encore'])->save();
+    expect($listed())->toHaveCount(1)->not->toContain($attestation->getKey());
+    $company->delete();
+    expect($listed())->toBe([]);
 });
 
 it('sorts companies into prospects, members, former members and Spain', function () {
@@ -281,6 +313,7 @@ it('shows the same number on a tab as in its list', function (string $page, arra
     [ListCompanies::class, ['prospects', 'members', 'former', 'spain']],
     [ListActivities::class, ['mine', 'late', 'open']],
     [ListMemberships::class, ['pending', 'renewals', 'unpaid', 'to_attest']],
+    [ListAttestations::class, ['to_complete']],
     [ListFormulaEvaluations::class, ['to_check', 'incomplete', 'under_study', 'waiting', 'decided']],
     [ListFormulaVersions::class, ['to_complete']],
     [ListLabIngredients::class, ['expiring']],
@@ -292,4 +325,4 @@ it('keeps the lists of members simple', function (string $page) {
     Filament::setCurrentPanel('portal');
 
     expect(livewire($page)->instance()->getCachedTabs())->toBe([]);
-})->with([ListCompanies::class, ListMemberships::class, ListFormulaVersions::class, ListLabIngredients::class]);
+})->with([ListCompanies::class, ListMemberships::class, ListAttestations::class, ListFormulaVersions::class, ListLabIngredients::class]);

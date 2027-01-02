@@ -204,9 +204,7 @@ class AttestationIssuanceService
             throw ValidationException::withMessages(['company' => 'Cette société a été supprimée.']);
         }
 
-        $association = $this->settings->association();
-
-        if ($association['address'] === null || $association['signatory_name'] === null || $association['signatory_role'] === null) {
+        if (! $this->settings->canPrintAttestations()) {
             throw ValidationException::withMessages([
                 'association' => "Complétez d'abord l'adresse de l'association et le signataire dans Paramètres.",
             ]);
@@ -224,7 +222,7 @@ class AttestationIssuanceService
             'template_version' => AttestationPdfRenderer::TEMPLATE_VERSION,
             'snapshot' => [
                 'company' => ['legal_name' => $membership->company->legal_name, 'address' => $membership->company->addressLines()],
-                'association' => $association,
+                'association' => $this->settings->association(),
             ],
         ]);
 

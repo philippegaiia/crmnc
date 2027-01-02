@@ -20,7 +20,7 @@ beforeEach(function () {
         new RegisterEntry('Maison Tilleul', true, [], null, null, null, null),
         new RegisterEntry('Douce Heure', false, [
             new RegisterProduct('Gel au miel', 'Douce Heure'),
-            new RegisterProduct('Crème de nuit', 'Douce Heure', true, $date('2027-10-01')),
+            (new RegisterProduct('Crème de nuit', 'Douce Heure', true, $date('2027-10-01')))->withoutDerogationPeriod(),
         ]),
     ];
     $this->ask = fn (string $query) => app(PublicRegisterSearch::class)->search($this->register, $query);
@@ -37,7 +37,7 @@ it('answers in a sentence', function (string $query, string $answer) {
     'derogation ending first' => ['propolis', 'Oui. Baume à la propolis, de la marque L’Atelier du Rucher, figure au registre avec une dérogation jusqu’au 30 septembre 2027.'],
     'attestation ending first' => ['stick', 'Oui. Stick solaire, de la marque La Cuve à Froid, figure au registre jusqu’au 1er juin 2027, avec une dérogation.'],
     'white label' => ['gel', 'Oui. Gel au miel, de la marque Douce Heure, figure au registre.'],
-    'white label with a derogation' => ['crème de nuit', 'Oui. Crème de nuit, de la marque Douce Heure, figure au registre avec une dérogation jusqu’au 1er octobre 2027.'],
+    'white label with a derogation' => ['crème de nuit', 'Oui. Crème de nuit, de la marque Douce Heure, figure au registre, avec une dérogation.'],
     'several products of members' => ['savon', '2 produits correspondent à « savon », chez 2 adhérents.'],
     'several products with a brand' => ['miel', '3 produits correspondent à « miel », chez 2 adhérents et sous 1 autre marque.'],
     'a member' => ['rucher', 'L’Atelier du Rucher, à Cahors, est adhérent de l’association. 3 produits enregistrés.'],

@@ -49,7 +49,7 @@ class PublicRegisterService
                 $brand = PublicRegisterSearch::plain($product->brand);
 
                 if (in_array($brand, $whiteLabelBrands, true)) {
-                    $brands[$brand][] = $product;
+                    $brands[$brand][] = $product->withoutDerogationPeriod();
                 } else {
                     $products[] = $product;
                 }
@@ -67,7 +67,7 @@ class PublicRegisterService
         }
 
         foreach ($brands as $products) {
-            // No attestation date: the same date on the maker's own entry would reveal who makes the product.
+            // No attestation date, like no derogation period: the same one on the maker's own entry would reveal who makes the product.
             $entries[] = new RegisterEntry(name: $products[0]->brand, isMember: false, products: $this->sortedByName($products));
         }
 
