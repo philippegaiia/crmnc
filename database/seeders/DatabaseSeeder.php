@@ -2,24 +2,36 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use Database\Seeders\Concerns\CreatesDemoAccounts;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
+    use CreatesDemoAccounts;
 
     /**
      * Seed the application's database.
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $this->ensureDemoAccountsAllowed();
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        $this->call([
+            CountrySeeder::class,
+            CompanySeeder::class,
+            ContactSeeder::class,
+            UserSeeder::class,
+            ProductCategorySeeder::class,
+            IngredientCategorySeeder::class,
+            IngredientRefSeeder::class,
+            SupplierSeeder::class,
+            LabIngredientSeeder::class,
+            FormulaSeeder::class,
+            FormulaVersionSeeder::class,
+            FormulaLineSeeder::class,
+            FormulaVersionSubmissionSeeder::class,
+            ProductSeeder::class,
+            DemoSeeder::class,
         ]);
     }
 }

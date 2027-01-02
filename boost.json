@@ -15,10 +15,12 @@
     ],
     "sail": false,
     "skills": [
+        "infer-conventions",
         "laravel-best-practices",
+        "testing-best-practices",
         "livewire-development",
-        "pest-testing",
         "tailwindcss-development",
+        "filament-development",
         "blaze-optimize"
     ]
 }

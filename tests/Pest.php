@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /*
@@ -16,6 +17,12 @@ use Tests\TestCase;
 
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
+    ->beforeEach(function (): void {
+        Storage::fake('local');
+
+        // Midday, so today() in a test is the same day in UTC and in Paris.
+        $this->travelTo(today()->setHour(12));
+    })
     ->in('Feature');
 
 /*
