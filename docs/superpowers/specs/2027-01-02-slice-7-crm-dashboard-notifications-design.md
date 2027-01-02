@@ -99,6 +99,7 @@ No new screens for these: tabs with counters on the existing lists.
 | Sociétés | Prospects, Adhérents actifs, Anciens adhérents, Espagne (country or language) |
 | Tâches (new list) | Les miennes, En retard, Toutes |
 | Adhésions | En attente, À renouveler, Solde à régler, Attestation à préparer |
+| Attestations | À compléter (staff only) |
 | Évaluations | Incomplètes, separated from « À contrôler »; « En étude » sorted by due date |
 | Versions de formule | Ingrédients à associer |
 | Ingrédients du laboratoire | Échéance proche |
@@ -107,6 +108,7 @@ No new screens for these: tabs with counters on the existing lists.
 - **À renouveler:** the membership is active, ends within the alert period, and the company has no later one. One that ended during the last alert period without a renewal also stays listed, so a late renewal doesn't vanish.
 - **Solde à régler:** pending or active, with less received than due.
 - **Attestation à préparer:** active today, at least one eligible product, and no attestation in force for that membership.
+- **À compléter:** the attestation is in force, its membership is active today, and an eligible product is missing from it or listed with an older formula version. A product left out on purpose stays listed until it is no longer eligible.
 - **Échéance proche:** an approval or document (ingredients), or a derogation, that ends within the alert period. What ended during the last alert period stays listed, as for memberships. A document is ignored when another of the same kind and issuer is valid longer, and a derogation when another covers the same use and composition for longer, without a gap.
 
 **New setting in Paramètres:** « Alerter avant une échéance », in days. Default 60, from 1 to 365. It drives all the lists above.
@@ -117,7 +119,7 @@ No new screens for these: tabs with counters on the existing lists.
 
 ```text
 À traiter
-  Gestionnaire   Tâches en retard 2 | À renouveler 1 | Soldes à régler 1 | Attestations à préparer 1
+  Gestionnaire   Tâches en retard 2 | À renouveler 1 | Soldes à régler 1 | Attestations à préparer 1 | Attestations à compléter 1
   Évaluateur     Ingrédients à revoir 3 | Dossiers à contrôler 1 | En étude 1, 0 en retard | Dérogations proches 1
   Admin          both rows
 

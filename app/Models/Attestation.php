@@ -67,6 +67,21 @@ class Attestation extends Model
         return $this->hasMany(AttestationProduct::class);
     }
 
+    /**
+     * Whether it lists this product with its current formula version.
+     */
+    public function lists(Product $product): bool
+    {
+        $version = $product->currentFormulaVersion;
+
+        return $version !== null && $this->products->contains(
+            fn (AttestationProduct $line): bool => $line->product_id === $product->getKey()
+                && (isset($line->snapshot['formula_version_id'])
+                    ? $line->snapshot['formula_version_id'] === $version->getKey()
+                    : $line->snapshot['formula_code'] === $version->formula?->internal_code && $line->snapshot['formula_version'] === $version->version_number),
+        );
+    }
+
     /** @return MorphOne<Document, $this> */
     public function document(): MorphOne
     {

@@ -2,6 +2,7 @@
 
 use App\Enums\DocumentType;
 use App\Enums\IngredientReviewStatus;
+use App\Enums\OrganicCertificationStatus;
 use App\Filament\Resources\FormulaVersions\Pages\EditFormulaVersion;
 use App\Models\Document;
 use App\Models\Formula;
@@ -99,6 +100,8 @@ it('creates and submits an ingredient inline from the formula builder', function
             data: [
                 'supplier_id' => $this->supplier->getKey(),
                 'commercial_name' => 'Huile de coco vierge',
+                'organic_certification_status' => OrganicCertificationStatus::Certified->value,
+                'organic_content_percentage' => 98.5,
                 'documents' => [[
                     'type' => DocumentType::Certificate->value,
                     'file_path' => UploadedFile::fake()->create('certificat-coco.pdf', 10, 'application/pdf'),
@@ -114,9 +117,28 @@ it('creates and submits an ingredient inline from the formula builder', function
 
     expect($ingredient->company_id)->toBe($this->adherent->company_id)
         ->and($ingredient->ingredient_ref_id)->toBe($this->ingredientRef->getKey())
+        ->and($ingredient->organic_certification_status)->toBe(OrganicCertificationStatus::Certified)
+        ->and($ingredient->reviews()->sole()->submission_snapshot)->toMatchArray(['organic_certification_status' => 'bio_certifie', 'organic_content_percentage' => '98.50'])
         ->and($ingredient->documents()->count())->toBe(1)
         ->and($ingredient->documents()->sole()->original_name)->toBe('certificat-coco.pdf')
         ->and($ingredient->reviews()->sole()->status)->toBe(IngredientReviewStatus::Submitted);
+});
+
+it('asks for the organic status when creating an ingredient inline', function () {
+    $version = FormulaVersion::factory()->for(Formula::factory()->for($this->adherent->company))->create();
+    $line = FormulaLine::factory()->for($version, 'version')->create([
+        'ingredient_ref_id' => $this->ingredientRef->getKey(),
+        'lab_ingredient_id' => null,
+    ]);
+    $this->actingAs($this->adherent);
+    Filament::setCurrentPanel('portal');
+
+    livewire(EditFormulaVersion::class, ['record' => $version->getRouteKey()])
+        ->callAction(
+            TestAction::make('createOption')->schemaComponent("lines.record-{$line->getKey()}.lab_ingredient_id"),
+            data: ['supplier_id' => $this->supplier->getKey(), 'commercial_name' => 'Huile sans statut'],
+        )
+        ->assertHasFormErrors(['organic_certification_status' => 'required']);
 });
 
 it('requires at least one document when creating an ingredient inline', function () {
@@ -136,6 +158,7 @@ it('requires at least one document when creating an ingredient inline', function
             data: [
                 'supplier_id' => $this->supplier->getKey(),
                 'commercial_name' => 'Huile sans document',
+                'organic_certification_status' => OrganicCertificationStatus::Unknown->value,
                 'documents' => [],
             ],
         )
@@ -162,6 +185,7 @@ it('tells the member why an inline ingredient could not be submitted and leaves 
             data: [
                 'supplier_id' => $this->supplier->getKey(),
                 'commercial_name' => 'Huile mal documentée',
+                'organic_certification_status' => OrganicCertificationStatus::Unknown->value,
                 'documents' => [[
                     'type' => DocumentType::Other->value,
                     'file_path' => UploadedFile::fake()->create('echange.pdf', 10, 'application/pdf'),
@@ -214,6 +238,7 @@ it('does not let a member attach an existing private file by tampering with the 
             data: [
                 'supplier_id' => $this->supplier->getKey(),
                 'commercial_name' => 'Huile détournée',
+                'organic_certification_status' => OrganicCertificationStatus::Unknown->value,
                 'documents' => [[
                     'type' => DocumentType::Certificate->value,
                     'file_path' => [$otherCompanyFile],

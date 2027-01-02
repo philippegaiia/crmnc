@@ -11,6 +11,7 @@ use App\Enums\Language;
 use App\Enums\MembershipStatus;
 use App\Enums\PaymentType;
 use App\Models\Activity;
+use App\Models\Attestation;
 use App\Models\Company;
 use App\Models\Derogation;
 use App\Models\Document;
@@ -19,6 +20,7 @@ use App\Models\FormulaVersion;
 use App\Models\IngredientReview;
 use App\Models\LabIngredient;
 use App\Models\Membership;
+use App\Models\Product;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -192,6 +194,27 @@ class FollowUpService
         $withProducts = $this->attestations->eligibleProductsOf($waiting->unique()->values()->all())->pluck('company_id')->unique();
 
         return $query->whereKey($waiting->intersect($withProducts)->keys()->all());
+    }
+
+    /**
+     * Attestations in force of current memberships that miss a product that can be attested, or its current formula version.
+     *
+     * @param  Builder<Attestation>  $query
+     * @return Builder<Attestation>
+     */
+    public function attestationsToComplete(Builder $query): Builder
+    {
+        $inForce = Attestation::query()
+            ->where('status', AttestationStatus::Issued)
+            ->whereIn('membership_id', $this->ofExistingCompanies(Membership::query())->coveringToday()->select('id'))
+            ->with('products')
+            ->get();
+        $eligible = $this->attestations->eligibleProductsOf($inForce->pluck('company_id')->unique()->values()->all())->groupBy('company_id');
+
+        return $query->whereKey($inForce
+            ->filter(fn (Attestation $attestation): bool => $eligible->get($attestation->company_id, collect())
+                ->contains(fn (Product $product): bool => ! $attestation->lists($product)))
+            ->modelKeys());
     }
 
     /**

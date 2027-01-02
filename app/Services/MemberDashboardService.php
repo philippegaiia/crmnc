@@ -12,7 +12,6 @@ use App\Filament\Resources\LabIngredients\LabIngredientResource;
 use App\Filament\Resources\Memberships\MembershipResource;
 use App\Filament\Resources\Products\ProductResource;
 use App\Models\Attestation;
-use App\Models\AttestationProduct;
 use App\Models\Company;
 use App\Models\Formula;
 use App\Models\FormulaLine;
@@ -362,7 +361,7 @@ class MemberDashboardService
             FormulaVersionStatus::AttenteInfo => ['En attente de vos informations', 'warning'],
             FormulaVersionStatus::Accepte => match (true) {
                 ! $this->productReadiness->isEligible($product) => ["Accepté, mais un ingrédient n'est plus valide", 'warning'],
-                $this->isListedOn($attestation, $product, $version) => ["Accepté, sur l'attestation", 'success'],
+                $attestation?->lists($product) === true => ["Accepté, sur l'attestation", 'success'],
                 default => ["Accepté, pas encore sur l'attestation", 'success'],
             },
             FormulaVersionStatus::Refuse => ['Formule refusée', 'danger'],
@@ -386,19 +385,6 @@ class MemberDashboardService
         return $due->isPast()
             ? ["En étude, réponse en retard (prévue avant le {$day})", 'warning']
             : ["En étude, réponse prévue avant le {$day}", 'info'];
-    }
-
-    /**
-     * Whether the attestation lists this product with its current formula version.
-     */
-    private function isListedOn(?Attestation $attestation, Product $product, FormulaVersion $version): bool
-    {
-        return $attestation !== null && $attestation->products->contains(
-            fn (AttestationProduct $line): bool => $line->product_id === $product->getKey()
-                && (isset($line->snapshot['formula_version_id'])
-                    ? $line->snapshot['formula_version_id'] === $version->getKey()
-                    : $line->snapshot['formula_code'] === $version->formula?->internal_code && $line->snapshot['formula_version'] === $version->version_number),
-        );
     }
 
     private function versionUrl(FormulaVersion $version, string $page = 'view'): string
