@@ -18,17 +18,17 @@ it('seeds a repeatable cosmetics certification activity dataset', function () {
     $this->seed();
     $this->seed();
 
-    expect(Company::query()->count())->toBe(3)
-        ->and(ProductCategory::query()->count())->toBe(5)
+    expect(Company::query()->count())->toBe(8)
+        ->and(ProductCategory::query()->count())->toBe(11)
         ->and(IngredientCategory::query()->count())->toBe(8)
-        ->and(IngredientRef::query()->count())->toBe(15)
+        ->and(IngredientRef::query()->count())->toBe(19)
         ->and(Supplier::query()->count())->toBe(4)
-        ->and(LabIngredient::query()->count())->toBe(7)
-        ->and(Formula::query()->count())->toBe(4)
-        ->and(FormulaVersion::query()->count())->toBe(5)
-        ->and(FormulaEvaluation::query()->count())->toBe(4)
-        ->and(FormulaLine::query()->count())->toBe(24)
-        ->and(Product::query()->count())->toBe(4)
+        ->and(LabIngredient::query()->count())->toBe(19)
+        ->and(Formula::query()->count())->toBe(8)
+        ->and(FormulaVersion::query()->count())->toBe(9)
+        ->and(FormulaEvaluation::query()->count())->toBe(7)
+        ->and(FormulaLine::query()->count())->toBe(38)
+        ->and(Product::query()->count())->toBe(9)
         ->and(User::query()->whereIn('email', [
             'phil@mail.com',
             'gestionnaire@cosmebio.test',

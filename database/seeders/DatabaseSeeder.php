@@ -2,18 +2,20 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use Database\Seeders\Concerns\CreatesDemoAccounts;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
+    use CreatesDemoAccounts;
 
     /**
      * Seed the application's database.
      */
     public function run(): void
     {
+        $this->ensureDemoAccountsAllowed();
+
         $this->call([
             CountrySeeder::class,
             CompanySeeder::class,
@@ -29,6 +31,7 @@ class DatabaseSeeder extends Seeder
             FormulaLineSeeder::class,
             FormulaVersionSubmissionSeeder::class,
             ProductSeeder::class,
+            DemoSeeder::class,
         ]);
     }
 }

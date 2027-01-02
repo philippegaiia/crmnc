@@ -387,25 +387,26 @@ Seed realistic French data through factories and production services:
 - around 15 generic ingredients with a mix of validated and pending references;
 - four suppliers including a Spanish supplier;
 - categories SAF, Émulsion, Huile pure, Baume, Shampoing solide and Déodorant;
-- Savonnerie des Alpilles with 2025/2026 memberships and a partially paid 2026 balance;
+- Savonnerie des Alpilles with two consecutive memberships, the current one partially paid and ending within 60 days;
 - one accepted soap formula reused by two products, including one white-label product;
-- one hand-cream formula with a pending ingredient and an evaluation due in six days;
+- one hand-cream formula with an evaluation due in six days, and a second cream formula still blocked by a pending ingredient (§6 forbids submitting it);
 - two coconut-oil commercial ingredients from different suppliers/grades;
-- one approved shea-butter ingredient with two INCI components;
+- one approved shea-butter ingredient (its INCI components are not built yet);
 - one separate line-scoped derogation expiring in 45 days;
-- one immutable issued 2025 attestation generated through the real service;
+- an issued attestation for the previous and the current membership, generated through the real service;
 - a Spanish laboratory appearing in Spain 2026 and a LinkedIn prospect;
 - admin, gestionnaire, evaluator and adherent users with factory states;
-- tiny PDF and JPG fixtures processed through the real document pipeline.
+- small PDF documents (JPG fixtures wait for the image pipeline of §7). Dates are relative to the day of seeding.
 
 Seed these exact local demo accounts:
 
 - `admin@crmnc.test`;
 - `ines@crmnc.test` (gestionnaire);
 - `comite@crmnc.test` (évaluateur);
-- `adherent@crmnc.test`.
+- `adherent@crmnc.test`;
+- `cremes@crmnc.test` (second adhérent, files in progress).
 
-All demo accounts use the password from `SEED_USER_PASSWORD`. Add that variable to `.env.example` and document the accounts in the repository README without committing a real password. The demo seeder must refuse to create these accounts outside `local` or `testing`. Never reuse the credentials in another environment.
+All demo accounts are created with the password from `SEED_USER_PASSWORD`; an existing account keeps its own. Add that variable to `.env.example` and document the accounts in the repository README without committing a real password. The demo seeder must refuse to create these accounts outside `local` or `testing`. Never reuse the credentials in another environment.
 
 ---
 

@@ -4,16 +4,17 @@ namespace Database\Seeders;
 
 use App\Enums\UserRole;
 use App\Models\Company;
-use App\Models\User;
+use Database\Seeders\Concerns\CreatesDemoAccounts;
 use Illuminate\Database\Seeder;
 
 class UserSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
+    use CreatesDemoAccounts;
+
     public function run(): void
     {
+        $this->ensureDemoAccountsAllowed();
+
         $users = [
             ['name' => 'Phil', 'email' => 'phil@mail.com', 'role' => UserRole::Admin, 'company' => null],
             ['name' => 'Gestionnaire Démo', 'email' => 'gestionnaire@cosmebio.test', 'role' => UserRole::Gestionnaire, 'company' => null],
@@ -23,18 +24,11 @@ class UserSeeder extends Seeder
         ];
 
         foreach ($users as $user) {
-            User::query()->updateOrCreate(
-                ['email' => $user['email']],
-                [
-                    'name' => $user['name'],
-                    'password' => 'password',
-                    'role' => $user['role'],
-                    'company_id' => $user['company'] === null
-                        ? null
-                        : Company::query()->where('legal_name', $user['company'])->valueOrFail('id'),
-                    'is_active' => true,
-                    'email_verified_at' => now(),
-                ],
+            $this->demoAccount(
+                $user['email'],
+                $user['name'],
+                $user['role'],
+                $user['company'] === null ? null : Company::query()->where('legal_name', $user['company'])->firstOrFail(),
             );
         }
     }

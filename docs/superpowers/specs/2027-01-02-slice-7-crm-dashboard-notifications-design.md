@@ -1,7 +1,7 @@
 # Slice 7: follow-up, dashboards, notifications and demo data
 
 Date: 2027-01-02
-Status: waiting for the product owner's approval
+Status: approved by the product owner on 2027-01-02
 Branch: `slices-1-3-access-formulas-ingredients`
 
 ## Intent

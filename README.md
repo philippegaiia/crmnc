@@ -31,14 +31,15 @@ Set `SEED_USER_PASSWORD` in the local `.env` before seeding. The demo seeder is 
 
 ## Local demo accounts
 
-All four accounts use the local value of `SEED_USER_PASSWORD`:
+These accounts are created with the local value of `SEED_USER_PASSWORD`; an account that already exists keeps its password:
 
 - `admin@crmnc.test` — administrateur;
 - `ines@crmnc.test` — gestionnaire association;
 - `comite@crmnc.test` — évaluateur scientifique;
-- `adherent@crmnc.test` — adhérent.
+- `adherent@crmnc.test` — adhérent, Savonnerie des Alpilles (established member);
+- `cremes@crmnc.test` — adhérent, Laboratoire Crèmes du Vercors (files in progress).
 
-Staff sign in at `/admin`; the adherent account signs in at `/portal`.
+Staff sign in at `/admin`; the adherent accounts sign in at `/portal`. To add the demo story to an existing local database without touching its data, run `php artisan db:seed --class=DemoSeeder`.
 
 Never commit a real password or reuse these credentials outside local/testing environments.
 
