@@ -17,7 +17,7 @@ class EditCompany extends EditRecord
      */
     protected function mutateFormDataBeforeFill(array $data): array
     {
-        return CompanyResource::showsInternalDetails() ? $data : Arr::except($data, ['notes_internal', 'commercial_status', 'origin']);
+        return Arr::except($data, CompanyResource::showsInternalDetails() ? ['commercial_status'] : ['notes_internal', 'commercial_status', 'origin']);
     }
 
     protected function getHeaderActions(): array

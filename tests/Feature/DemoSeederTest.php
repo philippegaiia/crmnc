@@ -1,12 +1,14 @@
 <?php
 
 use App\Enums\AttestationStatus;
+use App\Enums\CompanyCommercialStatus;
 use App\Enums\DerogationScope;
 use App\Enums\DerogationStatus;
 use App\Enums\EvaluationStatus;
 use App\Enums\IngredientReviewStatus;
 use App\Enums\MembershipPaymentStatus;
 use App\Enums\UserRole;
+use App\Models\Activity;
 use App\Models\Attestation;
 use App\Models\Company;
 use App\Models\Derogation;
@@ -129,7 +131,7 @@ it('seeds the story twice without duplicates and gives the clock back', function
     $now = now();
     $count = fn (): array => array_map(
         fn (string $model): int => $model::query()->count(),
-        [Company::class, User::class, LabIngredient::class, FormulaVersion::class, Product::class, Membership::class, Attestation::class, Derogation::class],
+        [Company::class, User::class, LabIngredient::class, FormulaVersion::class, Product::class, Membership::class, Attestation::class, Derogation::class, Activity::class],
     );
 
     $this->seed();
@@ -150,4 +152,16 @@ it('adds the story alone beside existing data, without changing it', function ()
         ->and($mine->fresh()->legal_name)->toBe('Ma société')
         ->and(Supplier::query()->where('legal_name', 'Atlas Botanicals SARL')->value('contact_name'))->toBe('Modifié à la main')
         ->and(User::query()->where('email', 'phil@mail.com')->exists())->toBeFalse();
+});
+
+it('tells the follow-up of a Spanish prospect', function () {
+    $this->seed();
+    $company = Company::query()->where('country_code', 'ES')->where('legal_name', 'like', 'Cosmética%')->sole();
+
+    expect($company->commercial_status)->toBe(CompanyCommercialStatus::DossierEnvoye)
+        ->and($company->statusHistory()->count())->toBe(3)
+        ->and($company->activities()->pluck('campaign')->unique()->all())->toBe(['Développement Espagne'])
+        ->and($company->activities()->late()->count())->toBe(1)
+        ->and(Activity::query()->late()->count())->toBe(1)
+        ->and(Activity::query()->open()->count())->toBe(3);
 });

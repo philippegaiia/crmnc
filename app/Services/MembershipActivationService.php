@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\MembershipStatus;
+use App\Models\Company;
 use App\Models\Membership;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +16,10 @@ use Illuminate\Validation\ValidationException;
  */
 class MembershipActivationService
 {
-    public function __construct(private readonly MembershipService $memberships) {}
+    public function __construct(
+        private readonly MembershipService $memberships,
+        private readonly CompanyStatusService $companyStatus,
+    ) {}
 
     public function activate(Membership $membership, User $actor): Membership
     {
@@ -26,11 +30,14 @@ class MembershipActivationService
             $fresh = Membership::query()->whereKey($membership->getKey())->firstOrFail();
             $this->memberships->ensureNoOverlap($fresh);
 
-            return $this->transition($fresh, MembershipStatus::Pending, [
+            $activated = $this->transition($fresh, MembershipStatus::Pending, [
                 'status' => MembershipStatus::Active,
                 'activated_at' => now(),
                 'activated_by' => $actor->getKey(),
             ]);
+            $this->companyStatus->convert(Company::query()->withTrashed()->whereKey($fresh->company_id)->firstOrFail(), $actor, 'Adhésion activée');
+
+            return $activated;
         });
     }
 

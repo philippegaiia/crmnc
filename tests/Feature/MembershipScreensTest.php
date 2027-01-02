@@ -151,7 +151,7 @@ it('saves the membership and attestation settings', function () {
 });
 
 it('keeps internal company information from members on every company screen', function () {
-    $this->company->update(['commercial_status' => 'sans_suite', 'origin' => 'linkedin']);
+    $this->company = Company::factory()->create(['notes_internal' => 'Note confidentielle', 'commercial_status' => 'sans_suite', 'origin' => 'linkedin']);
     ($this->actAs)(User::factory()->adherent($this->company)->create(), 'portal');
 
     $this->get("/portal/companies/{$this->company->getKey()}/edit")->assertOk()->assertDontSee('Note confidentielle')->assertDontSee('sans_suite');

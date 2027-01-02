@@ -173,7 +173,7 @@ Creating a derogation never mutates an ingredient review. If the ingredient is n
 
 Documents referenced by a review snapshot are immutable. Replacing a file creates a new document row with `replaces_id`; it never overwrites the reviewed row.
 
-**activities** — company FK, optional contact/product FKs, type/nature enums, planned/done timestamps, owner FK, status, campaign and comment.
+**activities** — company FK, optional contact/product FKs, type/nature enums, planned/done days (plain dates, compared with the day in Paris), owner FK, status, campaign, comment and author. Internal: members never see them.
 
 ### 4.7 Users
 

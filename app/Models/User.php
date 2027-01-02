@@ -61,7 +61,9 @@ class User extends Authenticatable implements FilamentUser
             || EvaluationCheck::query()->where('evaluator_id', $id)->exists()
             || Membership::query()->where('activated_by', $id)->orWhere('terminated_by', $id)->exists()
             || Payment::query()->where('recorded_by', $id)->orWhere('cancelled_by', $id)->exists()
-            || Attestation::query()->where('issued_by', $id)->orWhere('revoked_by', $id)->exists();
+            || Attestation::query()->where('issued_by', $id)->orWhere('revoked_by', $id)->exists()
+            || Activity::query()->where('owner_id', $id)->orWhere('created_by', $id)->exists()
+            || CommercialStatusHistory::query()->where('changed_by', $id)->exists();
     }
 
     public function canAccessPanel(Panel $panel): bool

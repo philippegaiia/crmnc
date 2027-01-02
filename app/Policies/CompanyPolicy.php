@@ -46,6 +46,11 @@ class CompanyPolicy
         );
     }
 
+    public function changeStatus(User $user, Company $company): bool
+    {
+        return $user->is_active && $user->role->isAssociationManager();
+    }
+
     /**
      * Determine whether the user can delete the model.
      */

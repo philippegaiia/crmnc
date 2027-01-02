@@ -35,7 +35,7 @@ class CompanyForm
                             ->label('Statut commercial')
                             ->options(CompanyCommercialStatus::class)
                             ->default(CompanyCommercialStatus::DemandeInfo)
-                            ->visible(fn (): bool => CompanyResource::showsInternalDetails())
+                            ->visible(fn (string $operation): bool => $operation === 'create' && CompanyResource::showsInternalDetails())
                             ->required(),
                         Select::make('origin')
                             ->label('Origine du contact')

@@ -7,9 +7,11 @@ use App\Filament\Resources\Companies\Pages\CreateCompany;
 use App\Filament\Resources\Companies\Pages\EditCompany;
 use App\Filament\Resources\Companies\Pages\ListCompanies;
 use App\Filament\Resources\Companies\Pages\ViewCompany;
+use App\Filament\Resources\Companies\RelationManagers\ActivitiesRelationManager;
 use App\Filament\Resources\Companies\RelationManagers\AttestationsRelationManager;
 use App\Filament\Resources\Companies\RelationManagers\ContactsRelationManager;
 use App\Filament\Resources\Companies\RelationManagers\MembershipsRelationManager;
+use App\Filament\Resources\Companies\RelationManagers\StatusHistoryRelationManager;
 use App\Filament\Resources\Companies\Schemas\CompanyForm;
 use App\Filament\Resources\Companies\Schemas\CompanyInfolist;
 use App\Filament\Resources\Companies\Tables\CompaniesTable;
@@ -82,9 +84,11 @@ class CompanyResource extends Resource
     public static function getRelations(): array
     {
         return [
+            ActivitiesRelationManager::class,
             ContactsRelationManager::class,
             MembershipsRelationManager::class,
             AttestationsRelationManager::class,
+            StatusHistoryRelationManager::class,
         ];
     }
 

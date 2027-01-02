@@ -1,6 +1,7 @@
 <?php
 
 use App\Filament\Resources\Companies\CompanyResource;
+use App\Filament\Resources\Companies\RelationManagers\ActivitiesRelationManager;
 use App\Filament\Resources\Companies\RelationManagers\ContactsRelationManager;
 use App\Filament\Resources\Formulas\FormulaResource;
 use App\Filament\Resources\Formulas\RelationManagers\VersionsRelationManager;
@@ -67,6 +68,10 @@ it('renders the relation managers on company and formula view pages', function (
     $formula = Formula::factory()->for($company)->create();
 
     $this->get(CompanyResource::getUrl('view', ['record' => $company]))
+        ->assertSuccessful()
+        ->assertSeeLivewire(ActivitiesRelationManager::class);
+
+    $this->get(CompanyResource::getUrl('view', ['record' => $company, 'relation' => 1]))
         ->assertSuccessful()
         ->assertSeeLivewire(ContactsRelationManager::class);
 

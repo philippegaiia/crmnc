@@ -7,6 +7,7 @@ use App\Enums\CompanyOrigin;
 use App\Enums\Language;
 use App\Models\Company;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Arr;
 
 class CompanySeeder extends Seeder
 {
@@ -67,10 +68,12 @@ class CompanySeeder extends Seeder
         ];
 
         foreach ($companies as $company) {
-            Company::query()->withTrashed()->updateOrCreate(
-                ['legal_name' => $company['legal_name']],
-                [...$company, 'deleted_at' => null],
-            );
+            $existing = Company::query()->withTrashed()->where('legal_name', $company['legal_name'])->first();
+
+            // The status of an existing company belongs to its history.
+            $existing === null
+                ? Company::query()->create($company)
+                : $existing->fill(Arr::except($company, 'commercial_status'))->forceFill(['deleted_at' => null])->save();
         }
     }
 }

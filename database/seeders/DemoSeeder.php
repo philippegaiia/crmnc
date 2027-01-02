@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\ActivityType;
 use App\Enums\CompanyCommercialStatus;
 use App\Enums\CompanyOrigin;
 use App\Enums\ContactRole;
@@ -31,7 +32,9 @@ use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Services\ActivityService;
 use App\Services\AttestationIssuanceService;
+use App\Services\CompanyStatusService;
 use App\Services\DerogationService;
 use App\Services\FormulaEvaluationDecisionService;
 use App\Services\FormulaEvaluationService;
@@ -221,6 +224,11 @@ class DemoSeeder extends Seeder
 
         $current = $this->membership($company, $currentStart, 180, 100);
         $this->attestation($current, $currentStart->addDays(6), $products);
+
+        $this->done($company, $currentStart->addDays(10), ActivityType::MarketingKitSent, 'Kit 2 : affiches et autocollants.');
+        $this->done($company, $this->today->subDays(50), ActivityType::BacklinkChecked, 'Lien présent en pied de page.');
+        $this->done($company, $this->today->subDays(12), ActivityType::Call, 'Satisfaite, souhaite renouveler. Solde promis avant la fin du mois.');
+        $this->task($company, $this->today->subDays(5), $this->today->addDays(10), ActivityType::FollowUp, "Relancer pour le solde et le renouvellement de l'adhésion.");
     }
 
     /**
@@ -279,8 +287,8 @@ class DemoSeeder extends Seeder
 
     private function prospects(): void
     {
-        $this->onDay($this->today->subDays(35), fn (): Company => $this->company('Cosmética Verde Andalucía SL', 'Shampoing solide', [
-            'commercial_status' => CompanyCommercialStatus::Prospect,
+        $spanish = $this->onDay($this->today->subDays(35), fn (): Company => $this->company('Cosmética Verde Andalucía SL', 'Shampoing solide', [
+            'commercial_status' => CompanyCommercialStatus::DemandeInfo,
             'origin' => CompanyOrigin::SiteWeb,
             'preferred_language' => Language::Spanish,
             'address_line_1' => 'Calle Romero 8',
@@ -290,8 +298,12 @@ class DemoSeeder extends Seeder
             'country_code' => 'ES',
             'email' => 'hola@cosmetica-verde.test',
         ], ['Elena', 'Morales', ContactRole::Dirigeant]));
+        $this->onDay($this->today->subDays(30), fn () => app(CompanyStatusService::class)->change($spanish, $this->manager, CompanyCommercialStatus::Prospect, 'Gamme compatible avec le cahier des charges.'));
+        $this->done($spanish, $this->today->subDays(21), ActivityType::StandardFileSent, 'Dossier type envoyé en espagnol.', 'Développement Espagne');
+        $this->onDay($this->today->subDays(21), fn () => app(CompanyStatusService::class)->change($spanish, $this->manager, CompanyCommercialStatus::DossierEnvoye));
+        $this->task($spanish, $this->today->subDays(21), $this->today->subDays(3), ActivityType::FollowUp, 'Vérifier la bonne réception du dossier.', 'Développement Espagne');
 
-        $this->onDay($this->today->subDays(4), fn (): Company => $this->company('Atelier Sauge', 'Déodorant', [
+        $sage = $this->onDay($this->today->subDays(4), fn (): Company => $this->company('Atelier Sauge', 'Déodorant', [
             'commercial_status' => CompanyCommercialStatus::DemandeInfo,
             'origin' => CompanyOrigin::LinkedIn,
             'postal_code' => '35000',
@@ -299,6 +311,30 @@ class DemoSeeder extends Seeder
             'region' => 'Bretagne',
             'email' => 'contact@atelier-sauge.test',
         ], ['Camille', 'Le Goff', ContactRole::Dirigeant]));
+        $this->task($sage, $this->today->subDays(4), $this->today->addDay(), ActivityType::Call, 'Présenter l’association et les conditions d’adhésion.');
+    }
+
+    private function done(Company $company, CarbonImmutable $day, ActivityType $type, string $comment, ?string $campaign = null): void
+    {
+        $this->onDay($day, fn () => app(ActivityService::class)->record($company, $this->manager, [
+            'type' => $type,
+            'done_on' => $day->toDateString(),
+            'contact_id' => $company->contacts()->value('id'),
+            'comment' => $comment,
+            'campaign' => $campaign,
+        ]));
+    }
+
+    private function task(Company $company, CarbonImmutable $createdOn, CarbonImmutable $plannedOn, ActivityType $type, string $comment, ?string $campaign = null): void
+    {
+        $this->onDay($createdOn, fn () => app(ActivityService::class)->plan($company, $this->manager, [
+            'type' => $type,
+            'planned_on' => $plannedOn->toDateString(),
+            'owner_id' => $this->manager->getKey(),
+            'contact_id' => $company->contacts()->value('id'),
+            'comment' => $comment,
+            'campaign' => $campaign,
+        ]));
     }
 
     /**

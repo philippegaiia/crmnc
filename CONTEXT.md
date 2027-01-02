@@ -35,17 +35,17 @@ _Code_: `Contact`
 **Statut commercial**:
 Position de la société dans le pipeline de l'association : demande d'information, prospect qualifié, dossier envoyé, relance, converti ou sans suite.
 _Avoid_: Étape de vente, statut d'adhésion
-_Code_: `CompanyCommercialStatus`
+_Code_: `CompanyCommercialStatus`, changé par `CompanyStatusService`, historique dans `CommercialStatusHistory`
 
 **Activité**:
 Échange, envoi ou vérification réalisé et daté sur une société (appel, email, kit marketing envoyé, lien retour vérifié…).
 _Avoid_: Événement (ambigü), action
-_Code_: à venir (modèle non encore implémenté)
+_Code_: `Activity` (nature `evenement`) ; interne, jamais visible des adhérents
 
 **Tâche**:
 Action à réaliser sur une société, avec date prévue et responsable.
 _Avoid_: To-do, relance (la relance est un type d'activité)
-_Code_: à venir (modèle non encore implémenté)
+_Code_: `Activity` (nature `tache`), en retard dès le lendemain de la date prévue
 
 ## Adhésions et paiements
 
@@ -146,29 +146,29 @@ _Code_: `IngredientReviewStatus::InformationRequested`
 **Dérogation**:
 Décision séparée, limitée à un périmètre (tous les usages du laboratoire, une version, une ligne ou un produit) et à une échéance, qui autorise un usage précis d'un ingrédient non approuvé.
 _Avoid_: Exception, approbation partielle
-_Code_: à venir (modèle non encore implémenté)
+_Code_: `Derogation`, `DerogationService`
 
 ## Évaluation scientifique
 
 **Évaluation de formule**:
 Instruction scientifique d'une version de formule contre une version de la grille ; elle exploite les approbations existantes sans relire les dossiers d'ingrédients.
 _Avoid_: Contrôle qualité, audit
-_Code_: à venir (modèle non encore implémenté)
+_Code_: `FormulaEvaluation`
 
 **Contrôle d'évaluation**:
 Réponse à un critère de la grille scientifique : conforme, non conforme, non applicable ou information manquante.
 _Avoid_: Point de contrôle (ambigü)
-_Code_: à venir (modèle non encore implémenté)
+_Code_: `EvaluationCheck`
 
 **Grille scientifique**:
 Version du cahier des charges définissant les critères et pièces exigés par catégorie de produit.
 _Avoid_: Checklist, référentiel de validation
-_Code_: à venir (modèle non encore implémenté)
+_Code_: critères et version dans `SettingsService`
 
 **Délai d'étude**:
 Règle des 15 jours encadrant l'évaluation, suspendue pendant une demande d'information et reprise avec le délai restant.
 _Avoid_: SLA (terme technique)
-_Code_: à venir (règle non encore implémentée)
+_Code_: `FormulaEvaluationSlaService`
 
 ## Attestations et documents
 

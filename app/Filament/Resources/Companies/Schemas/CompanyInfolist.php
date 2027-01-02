@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Companies\Schemas;
 
+use App\Enums\ActivityType;
 use App\Filament\Resources\Companies\CompanyResource;
 use App\Models\Company;
 use Filament\Infolists\Components\TextEntry;
@@ -37,6 +38,17 @@ class CompanyInfolist
                         TextEntry::make('notes_internal')->label('Notes internes')->placeholder('-')->columnSpanFull()->visible(fn (): bool => CompanyResource::showsInternalDetails()),
                     ])
                     ->columns(2)
+                    ->columnSpanFull(),
+                Section::make('Derniers faits marquants')
+                    ->visible(fn (): bool => CompanyResource::showsInternalDetails())
+                    ->schema(array_map(
+                        fn (ActivityType $type): TextEntry => TextEntry::make('last_'.$type->value)
+                            ->label($type->getLabel())
+                            ->state(fn (Company $record): ?string => $record->lastDoneOn($type)?->format('d/m/Y'))
+                            ->placeholder('Jamais'),
+                        [ActivityType::MarketingKitSent, ActivityType::BacklinkChecked, ActivityType::BookletParticipation],
+                    ))
+                    ->columns(3)
                     ->columnSpanFull(),
             ]);
     }
