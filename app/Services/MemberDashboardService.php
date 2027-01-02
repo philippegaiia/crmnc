@@ -122,6 +122,7 @@ class MemberDashboardService
     }
 
     /**
+     * The link opens the page where the member can act, or the record when the committee left a comment to read first.
      * Requests for information come first. Other problems only count where the ingredient is used without being covered.
      *
      * @param  Collection<int, Product>  $products
@@ -181,7 +182,11 @@ class MemberDashboardService
                 return $label === null ? null : [
                     'rank' => $status === LabIngredientStatus::InformationRequested ? 0 : 1,
                     'label' => $label,
-                    'url' => LabIngredientResource::getUrl('view', ['record' => $ingredient], panel: 'portal'),
+                    'url' => LabIngredientResource::getUrl(
+                        in_array($status, [LabIngredientStatus::InformationRequested, LabIngredientStatus::Refused], true) ? 'view' : 'edit',
+                        ['record' => $ingredient],
+                        panel: 'portal',
+                    ),
                 ];
             })
             ->filter()
@@ -226,7 +231,7 @@ class MemberDashboardService
                 if ($readiness['is_ready'] || $isUnfinished) {
                     $todo[] = [
                         'label' => $isUnfinished ? "Terminer : {$label($latest)} (formule incomplète)" : "Soumettre : {$label($latest)} (prête)",
-                        'url' => $this->versionUrl($latest),
+                        'url' => $this->versionUrl($latest, 'edit'),
                     ];
                 }
             }
@@ -396,8 +401,8 @@ class MemberDashboardService
         );
     }
 
-    private function versionUrl(FormulaVersion $version): string
+    private function versionUrl(FormulaVersion $version, string $page = 'view'): string
     {
-        return FormulaVersionResource::getUrl('view', ['record' => $version], panel: 'portal');
+        return FormulaVersionResource::getUrl($page, ['record' => $version], panel: 'portal');
     }
 }

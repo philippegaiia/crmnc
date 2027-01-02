@@ -224,6 +224,28 @@ it('warns about an ingredient of a formula under study, even without a product',
     expect(($this->todo)($company))->toContain('Soumettre de nouveau : Beurre de karité brut bio (approbation expirée)');
 });
 
+it('opens the page where the member can act', function () {
+    $company = ($this->company)('Laboratoire Crèmes du Vercors');
+    $url = fn (string $label): ?string => collect(($this->home)($company)['todo'])->first(fn (array $item): bool => str_starts_with($item['label'], $label))['url'] ?? null;
+
+    expect($url('Renouveler les documents : Beurre de karité'))->toEndWith('/edit')
+        // The committee's comment is on the record page.
+        ->and($url('Compléter : Aloe vera'))->not->toBeNull()->not->toEndWith('/edit');
+
+    $version = FormulaVersion::query()->whereRelation('formula', 'internal_code', 'CREME-MAINS')->sole();
+    $version->forceFill(['workflow_status' => FormulaVersionStatus::Incomplet])->saveQuietly();
+    app(FormulaVersionCreationService::class)->createDraft($version->formula, ($this->account)('cremes@crmnc.test'), copyFrom: $version);
+    expect($url('Soumettre : CREME-MAINS, version 2'))->toEndWith('/edit')
+        ->and($url('Compléter : CREME-MAINS, version 1'))->not->toBeNull()->not->toEndWith('/edit');
+
+    $this->actingAs(($this->account)('cremes@crmnc.test'));
+    $this->get($url('Soumettre : CREME-MAINS, version 2'))->assertOk()->assertSee('Soumettre la formule');
+
+    $this->travel(31)->days();
+    expect($url('Soumettre de nouveau : Beurre de karité'))->toEndWith('/edit');
+    $this->get($url('Soumettre de nouveau : Beurre de karité'))->assertOk()->assertSee('Soumettre pour revue');
+});
+
 it('still recognises an attested product after its formula is renamed', function () {
     $company = ($this->company)('Savonnerie des Alpilles');
     Formula::query()->where('internal_code', 'SAVON-MIEL')->sole()->update(['internal_code' => 'SAVON-2027']);
