@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Services\ActivityService;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 beforeEach(function () {
@@ -157,4 +158,22 @@ it('keeps the account of a person named in an activity', function () {
     ($this->plan)(['owner_id' => $owner->getKey()]);
 
     expect($owner->hasRecordedActions())->toBeTrue()->and($this->manager->hasRecordedActions())->toBeTrue();
+});
+
+it('does not reopen a task that someone else finishes during a correction', function () {
+    $task = ($this->plan)();
+    $finished = false;
+    Activity::retrieved(function (Activity $read) use (&$finished): void {
+        if (! $finished) {
+            $finished = true;
+            DB::table('activities')->where('id', $read->id)->update(['status' => 'terminee', 'done_on' => '2027-03-15']);
+        }
+    });
+
+    expect(fn () => $this->activities->update($task, $this->manager, [
+        'type' => ActivityType::Call, 'planned_on' => '2027-03-22', 'owner_id' => $this->manager->getKey(), 'status' => 'en_cours',
+    ]))->toThrow(ValidationException::class);
+
+    // The simulated change shares this transaction, so it is undone too; what matters is that the correction was not saved.
+    expect(DB::table('activities')->where('id', $task->id)->value('status'))->not->toBe('en_cours');
 });

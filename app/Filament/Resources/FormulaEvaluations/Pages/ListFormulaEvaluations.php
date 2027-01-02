@@ -27,13 +27,8 @@ class ListFormulaEvaluations extends ListRecords
             'to_check' => $this->followUpTab('À contrôler', $followUp->evaluationsToCheck(...), 'warning'),
             'incomplete' => $this->followUpTab('Incomplètes', $followUp->incompleteEvaluations(...), 'danger'),
             'under_study' => $this->followUpTab('En étude', $followUp->evaluationsUnderStudy(...), 'info'),
-            'waiting' => $this->statusTab('En attente', EvaluationStatus::Waiting),
-            'decided' => $this->statusTab('Décidées', EvaluationStatus::Decided),
+            'waiting' => $this->followUpTab('En attente', $followUp->waitingEvaluations(...), EvaluationStatus::Waiting->getColor()),
+            'decided' => $this->followUpTab('Décidées', fn (Builder $query): Builder => $query->where('workflow_status', EvaluationStatus::Decided), EvaluationStatus::Decided->getColor()),
         ];
-    }
-
-    private function statusTab(string $label, EvaluationStatus $status): Tab
-    {
-        return $this->followUpTab($label, fn (Builder $query): Builder => $query->where('workflow_status', $status), $status->getColor());
     }
 }

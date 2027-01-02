@@ -10,6 +10,11 @@ use App\Filament\Resources\Companies\Pages\EditCompany;
 use App\Filament\Resources\Companies\Pages\ViewCompany;
 use App\Filament\Resources\Companies\RelationManagers\ActivitiesRelationManager;
 use App\Filament\Resources\Companies\RelationManagers\StatusHistoryRelationManager;
+use App\Filament\Widgets\EvaluatorAttention;
+use App\Filament\Widgets\ManagerAttention;
+use App\Filament\Widgets\MyNextTasks;
+use App\Filament\Widgets\ProspectsOverview;
+use App\Filament\Widgets\RecentActivities;
 use App\Models\Activity;
 use App\Models\Company;
 use App\Models\Contact;
@@ -166,4 +171,39 @@ it('hides the whole follow-up from members', function () {
         ->and(Filament::getPanel('portal')->getResources())->not->toContain(ActivityResource::class);
     $this->get('/admin/activities')->assertForbidden();
     livewire(ViewCompany::class, ['record' => $this->company->getKey()])->assertActionHidden('changeStatus');
+});
+
+it('refuses a company created as closed or converted', function (string $status) {
+    ($this->actAs)(User::factory()->gestionnaire()->create());
+
+    livewire(CreateCompany::class)
+        ->fillForm(['legal_name' => 'Nouvelle', 'commercial_status' => $status, 'preferred_language' => 'fr', 'country_code' => Country::factory()->create()->code])
+        ->call('create')
+        ->assertHasFormErrors(['commercial_status']);
+})->with(['sans_suite', 'converti']);
+
+it('refuses forged requests from a member', function () {
+    $member = User::factory()->adherent($this->company)->create();
+    $task = Activity::factory()->for($this->company)->create();
+
+    foreach (['portal', 'admin'] as $panel) {
+        ($this->actAs)($member, $panel);
+
+        livewire(ListActivities::class)->assertForbidden();
+        livewire(ActivitiesRelationManager::class, ['ownerRecord' => $this->company, 'pageClass' => ViewCompany::class])->assertForbidden();
+        livewire(StatusHistoryRelationManager::class, ['ownerRecord' => $this->company, 'pageClass' => ViewCompany::class])->assertForbidden();
+
+        foreach ([ManagerAttention::class, EvaluatorAttention::class, ProspectsOverview::class, MyNextTasks::class, RecentActivities::class] as $widget) {
+            livewire($widget)->assertForbidden();
+        }
+    }
+
+    ($this->actAs)($member, 'portal');
+    livewire(ViewCompany::class, ['record' => $this->company->getKey()])
+        ->call('mountAction', 'changeStatus')
+        ->set('mountedActions.0.data.to_status', 'sans_suite')
+        ->call('callMountedAction');
+
+    expect($this->company->fresh()->commercial_status)->toBe($this->company->commercial_status)
+        ->and($task->fresh()->status)->toBe($task->status);
 });

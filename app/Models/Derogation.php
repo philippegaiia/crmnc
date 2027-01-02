@@ -118,6 +118,28 @@ class Derogation extends Model
     }
 
     /**
+     * Whether this derogation allows the same use for longer, without a day in between and for the same composition.
+     */
+    public function prolongs(self $ending): bool
+    {
+        if ($ending->is_permanent || $ending->expires_at === null) {
+            return false;
+        }
+
+        $sameUse = $this->scope === DerogationScope::AllUses || ($this->scope === $ending->scope
+            && $this->formula_version_id === $ending->formula_version_id
+            && $this->formula_line_id === $ending->formula_line_id
+            && $this->product_id === $ending->product_id);
+
+        return $sameUse
+            && $this->lab_ingredient_id === $ending->lab_ingredient_id
+            && $this->ingredient_fingerprint === $ending->ingredient_fingerprint
+            && ($this->max_percentage === null || (float) $this->max_percentage >= (float) $ending->max_percentage)
+            && $this->effective_from->lessThanOrEqualTo($ending->expires_at->copy()->addDay())
+            && ($this->is_permanent || $this->expires_at?->greaterThan($ending->expires_at) === true);
+    }
+
+    /**
      * Whether the ingredient still is the one the derogation was granted for.
      */
     public function matchesIngredient(LabIngredient $ingredient): bool

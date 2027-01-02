@@ -69,11 +69,19 @@ class ActivityService
                 throw ValidationException::withMessages(['activity' => 'Une tâche annulée ne peut plus être modifiée.']);
             }
 
-            $fresh->update($this->validate($fresh->company_id, $data, $fresh->isOpen()
+            $fresh->fill($this->validate($fresh->company_id, $data, $fresh->isOpen()
                 ? [...$this->taskRules($fresh->owner_id), 'status' => ['required', Rule::enum(ActivityStatus::class)->only(ActivityStatus::open())]]
                 : $this->doneRules()));
+            $changes = $fresh->getDirty();
+            $seenStatus = $fresh->getRawOriginal('status');
 
-            if ($fresh->isOpen() && $fresh->wasChanged('owner_id')) {
+            if ($changes !== [] && Activity::query()->whereKey($fresh->getKey())->where('status', $seenStatus)->update([...$changes, 'updated_at' => now()]) === 0) {
+                throw ValidationException::withMessages(['activity' => "Quelqu'un vient de terminer ou d'annuler cette tâche."]);
+            }
+
+            $fresh->refresh();
+
+            if ($fresh->isOpen() && array_key_exists('owner_id', $changes)) {
                 $this->notifier->taskAssigned($fresh, $actor);
             }
 

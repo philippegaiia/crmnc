@@ -103,7 +103,7 @@ class ProductReadinessService
             'stage' => $stage,
             'stage_label' => $stageLabel,
             'is_ready' => $isReady,
-            'is_eligible' => $this->isTechnicallyEligible($product, $version),
+            'is_eligible' => $this->isEligible($product),
             'blocking_count' => $blockingCount,
             'checks' => $checks,
         ];
@@ -113,8 +113,10 @@ class ProductReadinessService
      * Whether the product can be attested: its current version is accepted and every ingredient is still covered,
      * counting derogations limited to this product (BUILD_SPEC §5).
      */
-    private function isTechnicallyEligible(Product $product, ?FormulaVersion $version): bool
+    public function isEligible(Product $product): bool
     {
+        $version = $product->current_formula_version_id === null ? null : $product->currentFormulaVersion;
+
         return $version !== null
             && $version->workflow_status === FormulaVersionStatus::Accepte
             && $version->lines->every(fn (FormulaLine $line): bool => $this->formulaReadiness->isIngredientCovered($line, $product));

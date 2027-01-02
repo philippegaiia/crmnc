@@ -295,3 +295,9 @@ it('removes the messages of a deleted user', function () {
 
     expect(DB::table('notifications')->count())->toBe(0);
 });
+
+it('never turns a name typed by a member into a link in an email', function () {
+    $mail = new FollowUpNotification('Nouvel ingrédient à revoir', 'Huile [cliquez](https://evil.test) <a href="https://evil.test">ici</a>', 'https://crmnc.test/admin')->toMail($this->evaluator);
+
+    expect((string) $mail->render())->not->toMatch('/<a[^>]*evil/')->toContain('[cliquez](https://evil.test)');
+});

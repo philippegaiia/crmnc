@@ -18,6 +18,7 @@ use Illuminate\Validation\ValidationException;
  *     brand: string,
  *     white_label_client: string|null,
  *     category: string|null,
+ *     formula_version_id?: int,
  *     formula_code: string,
  *     formula_version: int,
  *     decision: string,

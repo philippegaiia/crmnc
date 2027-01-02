@@ -6,6 +6,7 @@ use App\Enums\AttestationStatus;
 use App\Enums\DocumentAccessLevel;
 use App\Enums\DocumentControlStatus;
 use App\Enums\DocumentType;
+use App\Enums\FormulaVersionStatus;
 use App\Enums\MembershipStatus;
 use App\Enums\ProductCommercialStatus;
 use App\Models\Attestation;
@@ -16,6 +17,7 @@ use App\Models\FormulaLine;
 use App\Models\Membership;
 use App\Models\Product;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -45,13 +47,32 @@ class AttestationIssuanceService
      */
     public function eligibleProducts(Company $company): Collection
     {
+        return $this->eligibleProductsOf([$company->getKey()]);
+    }
+
+    /**
+     * The same for several companies, in a fixed number of queries.
+     *
+     * @param  array<int|string>  $companyIds
+     * @return Collection<int, Product>
+     */
+    public function eligibleProductsOf(array $companyIds): Collection
+    {
         return Product::query()
-            ->where('company_id', $company->getKey())
+            ->whereIn('company_id', $companyIds)
             ->whereNotIn('commercial_status', [ProductCommercialStatus::Suspendu, ProductCommercialStatus::Retire])
-            ->whereNotNull('current_formula_version_id')
+            ->whereHas('currentFormulaVersion', fn (Builder $query): Builder => $query->where('workflow_status', FormulaVersionStatus::Accepte))
+            ->with([
+                'category',
+                'currentFormulaVersion.formula',
+                'currentFormulaVersion.evaluation',
+                'currentFormulaVersion.lines.labIngredient.latestReview',
+                'currentFormulaVersion.lines.labIngredient.documents',
+                'currentFormulaVersion.lines.labIngredient.derogations',
+            ])
             ->orderBy('name')
             ->get()
-            ->filter(fn (Product $product): bool => $this->productReadiness->assess($product)['is_eligible'])
+            ->filter(fn (Product $product): bool => $this->productReadiness->isEligible($product))
             ->values();
     }
 
@@ -248,6 +269,7 @@ class AttestationIssuanceService
             'brand' => $product->brand,
             'white_label_client' => $product->white_label_client,
             'category' => $product->category?->name,
+            'formula_version_id' => $version->getKey(),
             'formula_code' => $version->formula?->internal_code,
             'formula_version' => $version->version_number,
             'decision' => $version->workflow_status->value,

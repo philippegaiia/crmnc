@@ -55,6 +55,7 @@ class MemberDashboardService
             'todo' => [
                 ...$this->ingredientsToFix($company, $products, $formulas),
                 ...$this->formulasToFinish($formulas),
+                ...$this->productsToUpdate($products),
                 ...$this->membershipsToSettle($company),
             ],
             'products' => array_values($products->map(fn (Product $product): array => $this->productLine($product, $attestation))->all()),
@@ -92,7 +93,7 @@ class MemberDashboardService
         return $company->products()
             ->where('commercial_status', '!=', ProductCommercialStatus::Retire)
             ->with([
-                'currentFormulaVersion.formula',
+                'currentFormulaVersion.formula.versions',
                 'currentFormulaVersion.evaluation',
                 'currentFormulaVersion.lines.ingredient',
                 'currentFormulaVersion.lines.labIngredient.latestReview',
@@ -129,8 +130,14 @@ class MemberDashboardService
      */
     private function ingredientsToFix(Company $company, Collection $products, Collection $formulas): array
     {
-        $drafts = $formulas->flatMap(fn (Formula $formula) => $formula->versions->reject(fn (FormulaVersion $version): bool => $version->isSubmitted()));
-        $usedLines = $drafts->flatMap(fn (FormulaVersion $version) => $version->lines)->map(fn (FormulaLine $line): array => [$line, null])
+        $inProgress = $formulas->flatMap(fn (Formula $formula) => $formula->versions->filter(fn (FormulaVersion $version): bool => in_array($version->workflow_status, [
+            FormulaVersionStatus::Brouillon,
+            FormulaVersionStatus::Soumis,
+            FormulaVersionStatus::Incomplet,
+            FormulaVersionStatus::EnEtude,
+            FormulaVersionStatus::AttenteInfo,
+        ], true)));
+        $usedLines = $inProgress->flatMap(fn (FormulaVersion $version) => $version->lines)->map(fn (FormulaLine $line): array => [$line, null])
             ->concat($products
                 ->reject(fn (Product $product): bool => $product->commercial_status === ProductCommercialStatus::Suspendu)
                 ->flatMap(fn (Product $product) => collect($product->currentFormulaVersion?->lines)->map(fn (FormulaLine $line): array => [$line, $product])));
@@ -196,7 +203,8 @@ class MemberDashboardService
     }
 
     /**
-     * Drafts ready to submit, and files the committee sent back unless a newer version was submitted since.
+     * Drafts to finish or submit, files the committee sent back unless a newer version was submitted since, and refused
+     * formulas that were not corrected. A draft that only waits for the committee to approve ingredients is not listed.
      *
      * @param  Collection<int, Formula>  $formulas
      * @return list<Todo>
@@ -208,11 +216,23 @@ class MemberDashboardService
         foreach ($formulas as $formula) {
             $versions = $formula->versions->sortByDesc('version_number');
             $lastSubmitted = $versions->first(fn (FormulaVersion $version): bool => $version->isSubmitted());
-            $draft = $versions->first();
+            $latest = $versions->first();
             $label = fn (FormulaVersion $version): string => "{$formula->internal_code}, version {$version->version_number}";
 
-            if ($draft !== null && ! $draft->isSubmitted() && $this->formulaReadiness->assess($draft)['is_ready']) {
-                $todo[] = ['label' => "Soumettre : {$label($draft)} (prête)", 'url' => $this->versionUrl($draft)];
+            if ($latest !== null && ! $latest->isSubmitted()) {
+                $readiness = $this->formulaReadiness->assess($latest);
+                $isUnfinished = collect($readiness['checks'])->contains(fn (array $check): bool => ! $check['passed'] && $check['key'] !== 'ingredients_approved');
+
+                if ($readiness['is_ready'] || $isUnfinished) {
+                    $todo[] = [
+                        'label' => $isUnfinished ? "Terminer : {$label($latest)} (formule incomplète)" : "Soumettre : {$label($latest)} (prête)",
+                        'url' => $this->versionUrl($latest),
+                    ];
+                }
+            }
+
+            if ($latest?->workflow_status === FormulaVersionStatus::Refuse) {
+                $todo[] = ['label' => "Corriger : {$label($latest)} (formule refusée)", 'url' => $this->versionUrl($latest)];
             }
 
             $reason = match ($lastSubmitted?->workflow_status) {
@@ -223,6 +243,41 @@ class MemberDashboardService
 
             if ($lastSubmitted !== null && $reason !== null) {
                 $todo[] = ['label' => "Compléter : {$label($lastSubmitted)} ({$reason})", 'url' => $this->versionUrl($lastSubmitted)];
+            }
+        }
+
+        return $todo;
+    }
+
+    /**
+     * Products without a formula, or still on an older version than the accepted one: they cannot be on an attestation.
+     *
+     * @param  Collection<int, Product>  $products
+     * @return list<Todo>
+     */
+    private function productsToUpdate(Collection $products): array
+    {
+        $todo = [];
+
+        foreach ($products as $product) {
+            if ($product->commercial_status === ProductCommercialStatus::Suspendu) {
+                continue;
+            }
+
+            $url = ProductResource::getUrl('edit', ['record' => $product], panel: 'portal');
+            $current = $product->currentFormulaVersion;
+
+            if ($current === null) {
+                $todo[] = ['label' => "Choisir une formule : {$product->name}", 'url' => $url];
+
+                continue;
+            }
+
+            $accepted = $current->formula?->versions->first(fn (FormulaVersion $version): bool => $version->workflow_status === FormulaVersionStatus::Accepte
+                && $version->version_number > $current->version_number);
+
+            if ($accepted !== null) {
+                $todo[] = ['label' => "Choisir la version acceptée : {$product->name} ({$current->formula->internal_code}, version {$accepted->version_number})", 'url' => $url];
             }
         }
 
@@ -301,7 +356,7 @@ class MemberDashboardService
             FormulaVersionStatus::EnEtude => $this->studyStatus($version),
             FormulaVersionStatus::AttenteInfo => ['En attente de vos informations', 'warning'],
             FormulaVersionStatus::Accepte => match (true) {
-                ! $this->productReadiness->assess($product)['is_eligible'] => ["Accepté, mais un ingrédient n'est plus valide", 'warning'],
+                ! $this->productReadiness->isEligible($product) => ["Accepté, mais un ingrédient n'est plus valide", 'warning'],
                 $this->isListedOn($attestation, $product, $version) => ["Accepté, sur l'attestation", 'success'],
                 default => ["Accepté, pas encore sur l'attestation", 'success'],
             },
@@ -335,8 +390,9 @@ class MemberDashboardService
     {
         return $attestation !== null && $attestation->products->contains(
             fn (AttestationProduct $line): bool => $line->product_id === $product->getKey()
-                && $line->snapshot['formula_code'] === $version->formula->internal_code
-                && $line->snapshot['formula_version'] === $version->version_number,
+                && (isset($line->snapshot['formula_version_id'])
+                    ? $line->snapshot['formula_version_id'] === $version->getKey()
+                    : $line->snapshot['formula_code'] === $version->formula?->internal_code && $line->snapshot['formula_version'] === $version->version_number),
         );
     }
 

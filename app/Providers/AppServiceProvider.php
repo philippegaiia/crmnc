@@ -7,6 +7,7 @@ use Carbon\CarbonImmutable;
 use Filament\Schemas\Schema;
 use Filament\Support\Facades\FilamentTimezone;
 use Filament\Tables\Table;
+use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
@@ -31,6 +32,9 @@ class AppServiceProvider extends ServiceProvider
         $this->configureFrenchDateFormats();
 
         FilamentTimezone::set(ParisCalendar::timezone());
+
+        // Names typed by members appear in emails: they must never become links.
+        Markdown::withSecuredEncoding();
     }
 
     /**

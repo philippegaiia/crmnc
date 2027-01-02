@@ -6,6 +6,7 @@ use App\Enums\CompanyCommercialStatus;
 use App\Enums\CompanyOrigin;
 use App\Enums\Language;
 use App\Filament\Resources\Companies\CompanyResource;
+use App\Services\FollowUpService;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -33,8 +34,11 @@ class CompanyForm
                             ->maxLength(255),
                         Select::make('commercial_status')
                             ->label('Statut commercial')
-                            ->options(CompanyCommercialStatus::class)
-                            ->default(CompanyCommercialStatus::DemandeInfo)
+                            ->options(fn (): array => collect(FollowUpService::prospectStatuses())
+                                ->mapWithKeys(fn (CompanyCommercialStatus $status): array => [$status->value => $status->getLabel()])
+                                ->all())
+                            ->helperText("« Converti » s'obtient en activant une adhésion ; « Sans suite » demande un motif, avec « Changer le statut ».")
+                            ->default(CompanyCommercialStatus::DemandeInfo->value)
                             ->visible(fn (string $operation): bool => $operation === 'create' && CompanyResource::showsInternalDetails())
                             ->required(),
                         Select::make('origin')

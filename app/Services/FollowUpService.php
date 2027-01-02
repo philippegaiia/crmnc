@@ -114,7 +114,11 @@ class FollowUpService
         $today = ParisCalendar::today();
 
         return $query
-            ->whereIn('id', Membership::query()->whereNotNull('activated_at')->whereDate('starts_on', '<=', $today)->select('company_id'))
+            ->whereIn('id', Membership::query()
+                ->whereNotNull('activated_at')
+                ->whereDate('starts_on', '<=', $today)
+                ->where(fn (Builder $begun): Builder => $begun->where('status', '!=', MembershipStatus::Terminated)->orWhereColumn('terminated_on', '>=', 'starts_on'))
+                ->select('company_id'))
             ->whereNotIn('id', Membership::query()->where('status', MembershipStatus::Active)->whereDate('ends_on', '>=', $today)->select('company_id'));
     }
 
@@ -181,15 +185,13 @@ class FollowUpService
      */
     public function attestationsToPrepare(Builder $query): Builder
     {
-        $ids = $this->ofExistingCompanies(Membership::query())
+        $waiting = $this->ofExistingCompanies(Membership::query())
             ->coveringToday()
             ->whereDoesntHave('attestations', fn (Builder $query): Builder => $query->where('status', AttestationStatus::Issued))
-            ->with('company')
-            ->get()
-            ->filter(fn (Membership $membership): bool => $membership->company !== null && $this->attestations->eligibleProducts($membership->company)->isNotEmpty())
-            ->modelKeys();
+            ->pluck('company_id', 'id');
+        $withProducts = $this->attestations->eligibleProductsOf($waiting->unique()->values()->all())->pluck('company_id')->unique();
 
-        return $query->whereKey($ids);
+        return $query->whereKey($waiting->intersect($withProducts)->keys()->all());
     }
 
     /**
@@ -198,7 +200,7 @@ class FollowUpService
      */
     public function evaluationsToCheck(Builder $query): Builder
     {
-        return $query->where('workflow_status', EvaluationStatus::ToCheck);
+        return $this->evaluationsIn($query, EvaluationStatus::ToCheck);
     }
 
     /**
@@ -207,7 +209,7 @@ class FollowUpService
      */
     public function incompleteEvaluations(Builder $query): Builder
     {
-        return $query->where('workflow_status', EvaluationStatus::Incomplete);
+        return $this->evaluationsIn($query, EvaluationStatus::Incomplete);
     }
 
     /**
@@ -216,7 +218,25 @@ class FollowUpService
      */
     public function evaluationsUnderStudy(Builder $query): Builder
     {
-        return $query->where('workflow_status', EvaluationStatus::UnderStudy);
+        return $this->evaluationsIn($query, EvaluationStatus::UnderStudy);
+    }
+
+    /**
+     * @param  Builder<FormulaEvaluation>  $query
+     * @return Builder<FormulaEvaluation>
+     */
+    public function waitingEvaluations(Builder $query): Builder
+    {
+        return $this->evaluationsIn($query, EvaluationStatus::Waiting);
+    }
+
+    /**
+     * @param  Builder<FormulaEvaluation>  $query
+     * @return Builder<FormulaEvaluation>
+     */
+    private function evaluationsIn(Builder $query, EvaluationStatus $status): Builder
+    {
+        return $query->where('workflow_status', $status)->has('formulaVersion.formula.company');
     }
 
     /**
@@ -258,7 +278,7 @@ class FollowUpService
     {
         return $query
             ->whereNull('submitted_at')
-            ->whereHas('formula', fn (Builder $query): Builder => $query->where('is_active', true))
+            ->whereHas('formula', fn (Builder $query): Builder => $query->where('is_active', true)->has('company'))
             ->whereHas('lines', fn (Builder $query): Builder => $query->whereNull('lab_ingredient_id'));
     }
 
@@ -276,37 +296,30 @@ class FollowUpService
         $documents = $this->endingAround(Document::query()->notReplaced(), 'valid_until')
             ->where('documentable_type', (new LabIngredient)->getMorphClass());
 
-        return $query->where(fn (Builder $query): Builder => $query
+        return $this->ofExistingCompanies($query)->where(fn (Builder $query): Builder => $query
             ->whereIn('id', $approvals->select('lab_ingredient_id'))
             ->orWhereIn('id', $documents->select('documentable_id')));
     }
 
     /**
-     * Derogations that end soon, or ended recently, and that no later one prolongs for the same use.
+     * Derogations that end soon, or ended recently, and that no other one prolongs without a gap.
      *
      * @param  Builder<Derogation>  $query
      * @return Builder<Derogation>
      */
     public function expiringDerogations(Builder $query): Builder
     {
-        return $this->endingAround($query, 'expires_at')
+        $ending = $this->endingAround(Derogation::query(), 'expires_at')
             ->where('is_permanent', false)
             ->whereNull('lifted_at')
-            ->whereNotExists(function (QueryBuilder $longer): void {
-                $longer->from('derogations', 'longer')
-                    ->whereColumn('longer.lab_ingredient_id', 'derogations.lab_ingredient_id')
-                    ->whereColumn('longer.scope', 'derogations.scope')
-                    ->whereNull('longer.lifted_at')
-                    ->where(fn (QueryBuilder $end): QueryBuilder => $end
-                        ->where('longer.is_permanent', true)
-                        ->orWhereColumn('longer.expires_at', '>', 'derogations.expires_at'));
+            ->has('labIngredient.company')
+            ->get();
+        $others = Derogation::query()->whereNull('lifted_at')->whereIn('lab_ingredient_id', $ending->pluck('lab_ingredient_id')->unique())->get()->groupBy('lab_ingredient_id');
 
-                foreach (['formula_version_id', 'formula_line_id', 'product_id'] as $target) {
-                    $longer->where(fn (QueryBuilder $same): QueryBuilder => $same
-                        ->whereColumn("longer.{$target}", "derogations.{$target}")
-                        ->orWhere(fn (QueryBuilder $none): QueryBuilder => $none->whereNull("longer.{$target}")->whereNull("derogations.{$target}")));
-                }
-            });
+        return $query->whereKey($ending
+            ->reject(fn (Derogation $derogation): bool => $others->get($derogation->lab_ingredient_id, collect())
+                ->contains(fn (Derogation $other): bool => $other->prolongs($derogation)))
+            ->modelKeys());
     }
 
     /**
@@ -327,8 +340,10 @@ class FollowUpService
     }
 
     /**
-     * @param  Builder<Membership>  $query
-     * @return Builder<Membership>
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $query
+     * @return Builder<TModel>
      */
     private function ofExistingCompanies(Builder $query): Builder
     {
@@ -343,6 +358,8 @@ class FollowUpService
      */
     public function latestReviews(Builder $query): Builder
     {
-        return $query->whereIn('ingredient_reviews.id', IngredientReview::query()->selectRaw('max(id)')->groupBy('lab_ingredient_id'));
+        return $query
+            ->whereIn('ingredient_reviews.id', IngredientReview::query()->selectRaw('max(id)')->groupBy('lab_ingredient_id'))
+            ->has('labIngredient.company');
     }
 }

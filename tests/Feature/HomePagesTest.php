@@ -24,6 +24,7 @@ use App\Services\MemberDashboardService;
 use App\Services\ParisCalendar;
 use Database\Seeders\DemoSeeder;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\get;
 use function Pest\Livewire\livewire;
@@ -185,4 +186,87 @@ it('explains a membership that is pending, upcoming or over', function () {
 
     $this->travel(13)->months();
     livewire(MemberOverview::class)->assertSee('Terminée depuis le')->assertSee("Renouveler l'adhésion, terminée le");
+});
+
+it('asks the member to finish what only they can finish', function () {
+    $company = ($this->company)('Laboratoire Crèmes du Vercors');
+    $hugo = ($this->account)('cremes@crmnc.test');
+    $draft = Formula::query()->where('internal_code', 'CREME-VISAGE')->sole()->versions()->sole();
+
+    // Waiting for the committee only: nothing to ask.
+    expect(implode(' ', ($this->todo)($company)))->not->toContain('CREME-VISAGE');
+
+    $draft->lines()->where('position', 2)->sole()->update(['percentage' => 10]);
+    expect(($this->todo)($company))->toContain('Terminer : CREME-VISAGE, version 1 (formule incomplète)');
+    $draft->lines()->where('position', 2)->sole()->update(['percentage' => 15, 'lab_ingredient_id' => null]);
+    expect(($this->todo)($company))->toContain('Terminer : CREME-VISAGE, version 1 (formule incomplète)');
+
+    $company->products()->where('name', 'like', 'Crème visage%')->sole()->update(['current_formula_version_id' => null]);
+    expect(($this->todo)($company))->toContain('Choisir une formule : Crème visage à la mauve');
+
+    $hand = Formula::query()->where('internal_code', 'CREME-MAINS')->sole()->versions()->sole();
+    FormulaVersion::query()->whereKey($hand)->update(['workflow_status' => FormulaVersionStatus::Refuse]);
+    expect(($this->todo)($company))->toContain('Corriger : CREME-MAINS, version 1 (formule refusée)');
+
+    $newer = app(FormulaVersionCreationService::class)->createDraft($hand->formula, $hugo, copyFrom: $hand);
+    expect(implode(' ', ($this->todo)($company)))->not->toContain('Corriger : CREME-MAINS');
+
+    FormulaVersion::query()->whereKey($newer)->update(['submitted_at' => now(), 'workflow_status' => FormulaVersionStatus::Accepte]);
+    expect(($this->todo)($company))->toContain('Choisir la version acceptée : Crème mains au karité (CREME-MAINS, version 2)');
+});
+
+it('warns about an ingredient of a formula under study, even without a product', function () {
+    $company = ($this->company)('Laboratoire Crèmes du Vercors');
+    $company->products()->get()->each->delete();
+    Formula::query()->where('internal_code', 'CREME-VISAGE')->sole()->versions()->sole()->lines()->delete();
+    $this->travel(31)->days();
+
+    expect(($this->todo)($company))->toContain('Soumettre de nouveau : Beurre de karité brut bio (approbation expirée)');
+});
+
+it('still recognises an attested product after its formula is renamed', function () {
+    $company = ($this->company)('Savonnerie des Alpilles');
+    Formula::query()->where('internal_code', 'SAVON-MIEL')->sole()->update(['internal_code' => 'SAVON-2027']);
+
+    expect(($this->products)($company)['Savon au miel'])->toBe("Accepté, sur l'attestation");
+});
+
+it('counts on the home page what the linked list shows', function (string $widget) {
+    $this->actingAs(($this->account)('admin@crmnc.test'));
+    $stats = (fn (): array => $this->getStats())->call(new $widget);
+
+    foreach ($stats as $stat) {
+        $url = parse_url($stat->getUrl());
+        parse_str($url['query'], $query);
+        $resource = collect(Filament::getPanel('admin')->getResources())->first(fn (string $resource): bool => str_ends_with($url['path'], '/'.$resource::getSlug()));
+        $list = livewire($resource::getPages()['index']->getPage())->set('activeTab', $query['tab']);
+
+        if (isset($query['filters'])) {
+            $list->set('tableFilters', $query['filters']);
+        }
+
+        $list->assertCountTableRecords((int) $stat->getValue());
+    }
+})->with([ManagerAttention::class, EvaluatorAttention::class, ProspectsOverview::class]);
+
+it('does not run more queries when there are more products', function () {
+    $company = ($this->company)('Huilerie de la Drôme');
+    $count = function (Closure $work): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $work();
+        DB::disableQueryLog();
+
+        return count(DB::getQueryLog());
+    };
+    $lists = fn () => app(FollowUpService::class)->attestationsToPrepare(Membership::query())->count();
+    $home = fn () => ($this->home)($company);
+    [$listsBefore, $homeBefore] = [$count($lists), $count($home)];
+
+    $product = $company->products()->sole();
+    foreach (range(1, 15) as $number) {
+        $product->replicate()->fill(['name' => "Huile {$number}"])->save();
+    }
+
+    expect($count($lists))->toBeLessThanOrEqual($listsBefore)->and($count($home))->toBeLessThanOrEqual($homeBefore);
 });

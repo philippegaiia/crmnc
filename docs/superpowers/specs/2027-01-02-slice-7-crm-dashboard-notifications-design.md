@@ -59,7 +59,7 @@ The status is no longer a field on the edit form. An action « Changer le statut
 
 - A reason is required to move to « Sans suite » and to leave it. Otherwise it is optional.
 - Any other move is allowed, including backwards.
-- A new company's first status is recorded too.
+- A new company's first status is recorded too. It can only be one of the four prospect statuses: « Converti » comes from a membership, and « Sans suite » needs a reason.
 - Activating a membership moves the company to « Converti », recorded as « Adhésion activée ».
 - History rows can't be edited or deleted. The model refuses a status change made any other way.
 
@@ -107,7 +107,7 @@ No new screens for these: tabs with counters on the existing lists.
 - **À renouveler:** the membership is active, ends within the alert period, and the company has no later one. One that ended during the last alert period without a renewal also stays listed, so a late renewal doesn't vanish.
 - **Solde à régler:** pending or active, with less received than due.
 - **Attestation à préparer:** active today, at least one eligible product, and no attestation in force for that membership.
-- **Échéance proche:** an approval or document (ingredients), or a derogation, that ends within the alert period. What ended during the last alert period stays listed, as for memberships. A document is ignored when another of the same kind and issuer is valid longer, and a derogation when a longer one covers the same use.
+- **Échéance proche:** an approval or document (ingredients), or a derogation, that ends within the alert period. What ended during the last alert period stays listed, as for memberships. A document is ignored when another of the same kind and issuer is valid longer, and a derogation when another covers the same use and composition for longer, without a gap.
 
 **New setting in Paramètres:** « Alerter avant une échéance », in days. Default 60, from 1 to 365. It drives all the lists above.
 
@@ -142,6 +142,8 @@ Mes produits
   Savon au miel       Accepté, sur l'attestation
   Crème mains         En étude, réponse prévue avant le 8 janvier
 ```
+
+« À faire » also lists an unfinished or refused formula, a product without a formula, and a product still on an older version than the accepted one.
 
 Members aren't shown staff counters, tasks or notes. A counter at zero stays visible as zero. When nothing needs doing, the page says so.
 
