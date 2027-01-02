@@ -35,6 +35,7 @@ class PortalPanelProvider extends PanelProvider
             ->id('portal')
             ->path('portal')
             ->login()
+            ->databaseNotifications()
             ->brandName('Espace adhérent')
             ->colors([
                 'primary' => Color::Emerald,

@@ -15,6 +15,10 @@ use Illuminate\Validation\ValidationException;
 
 class IngredientReviewSubmissionService
 {
+    public function __construct(
+        private readonly FollowUpNotifier $notifier,
+    ) {}
+
     /**
      * Build the canonical submission snapshot, including display labels.
      *
@@ -171,6 +175,8 @@ class IngredientReviewSubmissionService
             $lockedIngredient->documents()->update([
                 'control_status' => DocumentControlStatus::ToVerify,
             ]);
+
+            $this->notifier->ingredientSubmitted($review, $submitter);
 
             return $review;
         });

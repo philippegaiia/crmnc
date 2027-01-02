@@ -165,3 +165,13 @@ it('tells the follow-up of a Spanish prospect', function () {
         ->and(Activity::query()->late()->count())->toBe(1)
         ->and(Activity::query()->open()->count())->toBe(3);
 });
+
+it('leaves the last messages in the bells, on their own day', function () {
+    $this->seed(DemoSeeder::class);
+    $bell = fn (string $email): array => User::query()->where('email', $email)->sole()->notifications
+        ->map(fn ($message): array => [$message->data['title'], $message->created_at->toDateString()])->all();
+
+    expect($bell('cremes@crmnc.test'))->toBe([['Informations demandées', ParisCalendar::today()->subDays(3)->toDateString()]])
+        ->and($bell('comite@crmnc.test'))->toBe([['Nouvel ingrédient à revoir', ParisCalendar::today()->subDays(2)->toDateString()]])
+        ->and($bell('adherent@crmnc.test'))->toBe([]);
+});

@@ -22,6 +22,10 @@ use Illuminate\Validation\ValidationException;
  */
 class ActivityService
 {
+    public function __construct(
+        private readonly FollowUpNotifier $notifier,
+    ) {}
+
     /**
      * @param  array<string, mixed>  $data
      */
@@ -39,11 +43,14 @@ class ActivityService
      */
     public function plan(Company $company, User $actor, array $data): Activity
     {
-        return $this->store($company, $actor, [
+        $task = $this->store($company, $actor, [
             ...$this->validate($company->id, $data, $this->taskRules()),
             'nature' => ActivityNature::Task,
             'status' => ActivityStatus::ToDo,
         ]);
+        $this->notifier->taskAssigned($task, $actor);
+
+        return $task;
     }
 
     /**
@@ -55,7 +62,7 @@ class ActivityService
     {
         Gate::forUser($actor)->authorize('update', $activity);
 
-        return DB::transaction(function () use ($activity, $data): Activity {
+        return DB::transaction(function () use ($activity, $actor, $data): Activity {
             $fresh = Activity::query()->whereKey($activity->getKey())->firstOrFail();
 
             if ($fresh->status === ActivityStatus::Cancelled) {
@@ -65,6 +72,10 @@ class ActivityService
             $fresh->update($this->validate($fresh->company_id, $data, $fresh->isOpen()
                 ? [...$this->taskRules($fresh->owner_id), 'status' => ['required', Rule::enum(ActivityStatus::class)->only(ActivityStatus::open())]]
                 : $this->doneRules()));
+
+            if ($fresh->isOpen() && $fresh->wasChanged('owner_id')) {
+                $this->notifier->taskAssigned($fresh, $actor);
+            }
 
             return $fresh;
         });

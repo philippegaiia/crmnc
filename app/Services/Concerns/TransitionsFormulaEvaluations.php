@@ -7,6 +7,7 @@ use App\Enums\FormulaVersionStatus;
 use App\Models\FormulaEvaluation;
 use App\Models\FormulaVersion;
 use App\Models\User;
+use App\Services\FollowUpNotifier;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -67,6 +68,8 @@ trait TransitionsFormulaEvaluations
                     'evaluation' => 'Cette évaluation vient d\'être modifiée par une autre personne.',
                 ]);
             }
+
+            app(FollowUpNotifier::class)->formulaMoved($freshEvaluation->formulaVersion, $versionStatus, $actor);
 
             return $freshEvaluation->refresh();
         });

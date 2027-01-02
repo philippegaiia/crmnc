@@ -25,6 +25,7 @@ class IngredientReviewDecisionService
 
     public function __construct(
         private readonly IngredientReviewSubmissionService $submissionService,
+        private readonly FollowUpNotifier $notifier,
     ) {}
 
     public function startReview(IngredientReview $review, User $reviewer): IngredientReview
@@ -141,7 +142,10 @@ class IngredientReviewDecisionService
                     ]);
             }
 
-            return $freshReview->refresh();
+            $freshReview->refresh();
+            $this->notifier->ingredientReviewed($freshReview, $reviewer);
+
+            return $freshReview;
         });
     }
 

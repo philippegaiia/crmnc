@@ -22,6 +22,7 @@ class DerogationService
 {
     public function __construct(
         private readonly IngredientReviewSubmissionService $submissionService,
+        private readonly FollowUpNotifier $notifier,
     ) {}
 
     /**
@@ -62,7 +63,7 @@ class DerogationService
 
         $target = $this->target($scope, $validated, $freshIngredient);
 
-        return Derogation::query()->create([
+        $derogation = Derogation::query()->create([
             'lab_ingredient_id' => $freshIngredient->getKey(),
             'scope' => $scope,
             ...$target,
@@ -76,6 +77,9 @@ class DerogationService
             'is_permanent' => $isPermanent,
             'expires_at' => $validated['expires_at'] ?? null,
         ]);
+        $this->notifier->derogationChanged($derogation, $grantor);
+
+        return $derogation;
     }
 
     public function lift(Derogation $derogation, User $actor, string $reason): Derogation
@@ -99,7 +103,10 @@ class DerogationService
             throw ValidationException::withMessages(['derogation' => 'Cette dérogation a déjà été levée.']);
         }
 
-        return $derogation->refresh();
+        $derogation->refresh();
+        $this->notifier->derogationChanged($derogation, $actor);
+
+        return $derogation;
     }
 
     /**

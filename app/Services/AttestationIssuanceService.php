@@ -37,6 +37,7 @@ class AttestationIssuanceService
         private readonly LabIngredientStatusService $ingredientStatus,
         private readonly DerogationCoverageService $derogations,
         private readonly AttestationPdfRenderer $renderer,
+        private readonly FollowUpNotifier $notifier,
     ) {}
 
     /**
@@ -105,7 +106,10 @@ class AttestationIssuanceService
             'revocation_reason' => $this->requiredReason('revocation_reason', $reason),
         ]);
 
-        return $attestation->refresh();
+        $attestation->refresh();
+        $this->notifier->attestationChanged($attestation, $actor);
+
+        return $attestation;
     }
 
     /**
@@ -158,6 +162,7 @@ class AttestationIssuanceService
             'verified_at' => now(),
             'access_level' => DocumentAccessLevel::Adherent,
         ]);
+        $this->notifier->attestationChanged($attestation, $actor);
 
         return $attestation;
     }

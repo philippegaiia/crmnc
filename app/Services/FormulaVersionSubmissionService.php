@@ -17,6 +17,7 @@ class FormulaVersionSubmissionService
     public function __construct(
         private readonly FormulaReadinessService $readinessService,
         private readonly FormulaEvaluationService $evaluations,
+        private readonly FollowUpNotifier $notifier,
     ) {}
 
     public function submit(FormulaVersion $version, User $submitter): FormulaVersion
@@ -63,7 +64,7 @@ class FormulaVersionSubmissionService
                 throw $this->alreadySubmitted();
             }
 
-            $this->evaluations->open($freshVersion);
+            $this->notifier->formulaSubmitted($freshVersion, $this->evaluations->open($freshVersion), $submitter);
 
             return $freshVersion->refresh();
         });

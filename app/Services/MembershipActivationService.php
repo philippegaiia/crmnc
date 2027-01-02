@@ -19,6 +19,7 @@ class MembershipActivationService
     public function __construct(
         private readonly MembershipService $memberships,
         private readonly CompanyStatusService $companyStatus,
+        private readonly FollowUpNotifier $notifier,
     ) {}
 
     public function activate(Membership $membership, User $actor): Membership
@@ -36,6 +37,8 @@ class MembershipActivationService
                 'activated_by' => $actor->getKey(),
             ]);
             $this->companyStatus->convert(Company::query()->withTrashed()->whereKey($fresh->company_id)->firstOrFail(), $actor, 'Adhésion activée');
+
+            $this->notifier->membershipActivated($activated, $actor);
 
             return $activated;
         });

@@ -96,6 +96,10 @@ class User extends Authenticatable implements FilamentUser
 
     protected static function booted(): void
     {
+        static::deleted(function (User $user): void {
+            $user->notifications()->delete();
+        });
+
         static::saving(function (User $user): void {
             if ($user->role === UserRole::Adherent && $user->company_id === null) {
                 throw ValidationException::withMessages([

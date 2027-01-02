@@ -26,6 +26,7 @@ use App\Models\Formula;
 use App\Models\FormulaVersion;
 use App\Models\IngredientCategory;
 use App\Models\IngredientRef;
+use App\Models\IngredientReview;
 use App\Models\LabIngredient;
 use App\Models\Membership;
 use App\Models\Product;
@@ -36,6 +37,7 @@ use App\Services\ActivityService;
 use App\Services\AttestationIssuanceService;
 use App\Services\CompanyStatusService;
 use App\Services\DerogationService;
+use App\Services\FollowUpNotifier;
 use App\Services\FormulaEvaluationDecisionService;
 use App\Services\FormulaEvaluationService;
 use App\Services\FormulaVersionCreationService;
@@ -54,6 +56,7 @@ use Database\Seeders\Concerns\CreatesDemoAccounts;
 use Dompdf\Dompdf;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -91,8 +94,10 @@ class DemoSeeder extends Seeder
         }
 
         $clock = Carbon::getTestNow();
+        $notifications = Notification::getFacadeRoot();
         $settings = array_intersect_key(config()->array('membership'), array_flip(['association_address', 'signatory_name', 'signatory_role']));
         config(self::DEMO_ASSOCIATION);
+        Notification::fake();
 
         try {
             DB::transaction(function (): void {
@@ -104,12 +109,32 @@ class DemoSeeder extends Seeder
                 $this->prospects();
             });
         } finally {
+            Notification::swap($notifications);
             Carbon::setTestNow($clock);
 
             foreach ($settings as $key => $value) {
                 config()->set("membership.{$key}", $value);
             }
         }
+
+        $this->recentMessages();
+    }
+
+    /**
+     * The story is told in silence, then the last messages are sent on their own day: otherwise the bell would show two years of news at once.
+     */
+    private function recentMessages(): void
+    {
+        $notifier = app(FollowUpNotifier::class);
+        $member = User::query()->where('email', 'cremes@crmnc.test')->sole();
+        $review = fn (string $name): IngredientReview => IngredientReview::query()
+            ->whereRelation('labIngredient', 'commercial_name', $name)
+            ->whereRelation('labIngredient', 'company_id', $member->company_id)
+            ->latest('id')
+            ->firstOrFail();
+
+        $this->onDay($this->today->subDays(3), fn () => $notifier->ingredientReviewed($review('Aloe vera 200:1'), $this->evaluator));
+        $this->onDay($this->today->subDays(2), fn () => $notifier->ingredientSubmitted($review('Extrait de mauve'), $member));
     }
 
     /**
